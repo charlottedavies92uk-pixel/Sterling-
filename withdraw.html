@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Withdraw - Sterling</title></head>
+<body style="font-family:sans-serif; background:#f8fafc; padding:20px; max-width:450px; margin:auto;">
+<a href="index.html">← Back</a>
+<h1>Withdraw</h1>
+<p>Balance: ₦<b id="bal">0.00</b></p>
+<label>Bank</label><br>
+<select id="bank" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;">
+<option>Access Bank</option><option>GTBank</option><option>First Bank</option><option>UBA</option><option>OPay</option><option>Moniepoint</option><option>Palmpay</option><option>Kuda</option>
+</select>
+<label>Bank Account Number</label><br>
+<input id="acct" placeholder="10-digit account number" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;"><br>
+<label>Amount (₦)</label><br>
+<input id="amt" type="number" placeholder="e.g. 2000" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;"><br>
+<button onclick="wd()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Withdraw</button>
+<p id="msg"></p>
+<script>
+let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
+if(!u) window.location.href='signup.html';
+document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString('en-NG',{minimumFractionDigits:2});
+function wd(){
+  let amt=Number(document.getElementById('amt').value);
+  let acct=document.getElementById('acct').value.trim();
+  let msg=document.getElementById('msg');
+  if(!acct || acct.length<10){ msg.style.color='red'; msg.innerText='Enter correct bank account number'; return; }
+  if(!amt || amt<100){ msg.style.color='red'; msg.innerText='Enter at least ₦100'; return; }
+  if(amt > Number(u.balance||0)){ msg.style.color='red'; msg.innerText='Insufficient balance'; return; }
+  u.balance = Number(u.balance||0) - amt;
+  localStorage.setItem('sterling_user', JSON.stringify(u));
+  let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+  tx.push({type:'Withdraw to '+document.getElementById('bank').value+' ('+acct+')', amount:amt, date:new Date().toLocaleString()});
+  localStorage.setItem('sterling_txns', JSON.stringify(tx));
+  msg.style.color='green'; msg.innerText='Withdraw successful! Redirecting...';
+  setTimeout(()=> window.location.href='index.html', 1200);
+}
+</script>
+</body>
+</html>
