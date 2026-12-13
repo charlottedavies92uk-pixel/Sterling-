@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notifications</title>
+<style>
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
+.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+button{width:100%; padding:12px; border:none; border-radius:12px; background:#4f46e5; color:white; font-size:14px; margin-top:8px;}
+body.dark{background:#0f172a; color:white;}
+body.dark .card{background:#1e293b; color:white;}
+</style>
+</head>
+<body>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<h2 style="margin:0;">🔔 Notifications</h2>
+<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+</div>
+<p style="opacity:0.7;">You get <b id="count">0</b> notifications</p>
+
+<div id="list"></div>
+<button onclick="clearAll()" style="background:#dc2626;">Clear All</button>
+<br><br><a href="index.html">← Back to Home</a>
+
+<script>
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
+
+let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
+if(!u) window.location.href='signup.html';
+
+function render(){
+  // Auto-create notifications from transactions + cashback + spend-save
+  let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]').slice().reverse();
+  let notifs = JSON.parse(localStorage.getItem('sterling_notifs')||'[]');
+
+  // If no manual notifs, build from txns
+  if(notifs.length===0 && tx.length>0){
+    notifs = tx.map(t=>({title: t.type, msg:'₦'+Number(t.amount).toLocaleString()+' • '+t.date, date:t.date}));
+  }
+
+  // Add welcome if empty
+  if(notifs.length===0){
+    notifs = [{title:'Welcome to Sterling 🎉', msg:'Your account is ready. Start saving, transferring and earning cashback!', date:new Date().toLocaleString()}];
+  }
+
+  document.getElementById('count').innerText = notifs.length;
+  document.getElementById('list').innerHTML = notifs.map(n=>'<div class="card" style="margin-top:8px;"><b>'+n.title+'</b><p style="margin:4px 0; font-size:14px; opacity:0.8;">'+n.msg+'</p><small style="opacity:0.6;">'+(n.date||'')+'</small></div>').join('');
+}
+render();
+function clearAll(){
+  if(confirm('Clear all notifications?')){
+    localStorage.setItem('sterling_notifs','[]');
+    localStorage.setItem('sterling_txns','[]');
+    render();
+  }
+}
+</script>
+</body>
+</html>
