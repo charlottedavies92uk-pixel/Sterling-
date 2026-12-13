@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Buy Data - Sterling</title></head>
+<body style="font-family:sans-serif; background:#f8fafc; padding:20px; max-width:450px; margin:auto;">
+<a href="index.html">← Back</a>
+<h1>Buy Data</h1>
+<p>Balance: ₦<b id="bal">0.00</b></p>
+<label>Phone Number</label><br>
+<input id="phone" placeholder="e.g. 09031234567" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;"><br>
+<label>Network</label><br>
+<select id="net" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;">
+<option>MTN</option><option>Airtel</option><option>Glo</option><option>9mobile</option>
+</select>
+<label>Data Plan</label><br>
+<select id="plan" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;">
+<option value="500">500MB - ₦500</option>
+<option value="1000">1GB - ₦1,000</option>
+<option value="2000">2GB - ₦2,000</option>
+<option value="5000">5GB - ₦5,000</option>
+<option value="10000">10GB - ₦10,000</option>
+</select>
+<button onclick="buy()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Buy Data</button>
+<p id="msg"></p>
+<script>
+let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
+if(!u) window.location.href='signup.html';
+document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString('en-NG',{minimumFractionDigits:2});
+function buy(){
+  let phone=document.getElementById('phone').value.trim();
+  let amt=Number(document.getElementById('plan').value);
+  let msg=document.getElementById('msg');
+  if(!phone || phone.length<10){ msg.style.color='red'; msg.innerText='Enter correct phone number'; return; }
+  if(amt > Number(u.balance||0)){ msg.style.color='red'; msg.innerText='Insufficient balance. Add money first.'; return; }
+  u.balance = Number(u.balance||0) - amt;
+  localStorage.setItem('sterling_user', JSON.stringify(u));
+  let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+  let planText=document.getElementById('plan').options[document.getElementById('plan').selectedIndex].text;
+  tx.push({type:'Buy Data - '+document.getElementById('net').value+' '+planText+' to '+phone, amount:amt, date:new Date().toLocaleString()});
+  localStorage.setItem('sterling_txns', JSON.stringify(tx));
+  msg.style.color='green'; msg.innerText='Data sent! Redirecting...';
+  setTimeout(()=> window.location.href='index.html', 1200);
+}
+</script>
+</body>
+</html>
