@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sterling</title></head>
+<body style="font-family:sans-serif; background:#f8fafc; padding:16px; max-width:450px; margin:auto;">
+<h1>Sterling</h1>
+<p>Hi, <b id="userName">Welcome</b> 👋</p>
+<div style="background:#4f46e5; color:white; padding:20px; border-radius:20px;">
+<p>Account Number</p>
+<h2><span id="accNum">---</span> <button onclick="copyAcc(event)" id="copyBtn">Copy</button></h2>
+<p>Total Balance <button onclick="toggleEye()" id="eyeBtn" style="background:none; border:none; color:white; font-size:18px;">👁️</button></p>
+<h1>₦<span id="bal">0.00</span></h1>
+<p>USD: $<span id="usd">0.00</span> <small id="rateText" style="opacity:0.7;"></small></p>
+</div>
+<div style="display:flex; gap:10px; margin-top:16px; text-align:center;">
+<a href="add-money.html" style="background:white; padding:14px; border-radius:16px; flex:1; text-decoration:none; color:black;">➕<br>Add Money</a>
+<a href="transfer.html" style="background:white; padding:14px; border-radius:16px; flex:1; text-decoration:none; color:black;">↗️<br>Transfer</a>
+<a href="withdraw.html" style="background:white; padding:14px; border-radius:16px; flex:1; text-decoration:none; color:black;">🏦<br>Withdraw</a>
+<a href="buy-data.html" style="background:white; padding:14px; border-radius:16px; flex:1; text-decoration:none; color:black;">📱<br>Buy Data</a>
+</div>
+<h3>Recent Transactions <button onclick="toggleTxnEye()" id="txnEyeBtn" style="background:none; border:none; font-size:18px;">👁️</button></h3>
+<div id="txns" style="background:white; padding:16px; border-radius:16px; text-align:center; color:#64748b;">No transactions yet.<br>Fund your account to start.</div>
+<br><button onclick="logout()" style="background:none; border:none; color:red;">Log Out</button>
+<script>
+let hidden = localStorage.getItem('sterling_hidden')==='1';
+let txnHidden = localStorage.getItem('sterling_txn_hidden')==='1';
+let currentBal = 0;
+let txnsList = [];
+let u = JSON.parse(localStorage.getItem('sterling_user') || 'null');
+if(!u){ window.location.href='signup.html'; }
+else{
+  currentBal = Number(u.balance||0);
+  document.getElementById('userName').innerText = u.name.split(' ')[0];
+  document.getElementById('accNum').innerText = u.account;
+  updateDisplay();
+  txnsList = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+  renderTxns();
+  fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json()).then(d=>{
+    let rate = d.rates.NGN || 1500;
+    document.getElementById('rateText').innerText = '• 1 USD = ₦'+Math.round(rate).toLocaleString();
+    if(!hidden) document.getElementById('usd').innerText = (currentBal/rate).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+  }).catch(()=>{
+    document.getElementById('rateText').innerText='• 1 USD ≈ ₦1,500';
+    if(!hidden) document.getElementById('usd').innerText=(currentBal/1500).toLocaleString('en-US',{minimumFractionDigits:2});
+  });
+}
+function updateDisplay(){
+  if(hidden){
+    document.getElementById('bal').innerText='****';
+    document.getElementById('usd').innerText='****';
+    document.getElementById('eyeBtn').innerText='🙈';
+  } else {
+    document.getElementById('bal').innerText=currentBal.toLocaleString('en-NG',{minimumFractionDigits:2});
+    document.getElementById('eyeBtn').innerText='👁️';
+  }
+}
+function renderTxns(){
+  let box = document.getElementById('txns');
+  document.getElementById('txnEyeBtn').innerText = txnHidden ? '🙈' : '👁️';
+  if(!txnsList.length){ box.innerHTML='No transactions yet.<br>Fund your account to start.'; return; }
+  box.style.textAlign='left';
+  box.innerHTML = txnsList.slice().reverse().map(t=>{
+    let amt = txnHidden ? '****' : '₦'+Number(t.amount).toLocaleString();
+    return '<div style="padding:10px 0; border-bottom:1px solid #eee;"><b>'+t.type+'</b> — '+amt+'<br><small>'+t.date+'</small></div>';
+  }).join('');
+}
+function toggleEye(){
+  hidden=!hidden;
+  localStorage.setItem('sterling_hidden', hidden?'1':'0');
+  updateDisplay();
+  if(!hidden) location.reload();
+}
+function toggleTxnEye(){
+  txnHidden=!txnHidden;
+  localStorage.setItem('sterling_txn_hidden', txnHidden?'1':'0');
+  renderTxns();
+}
+function copyAcc(e){
+  var text = document.getElementById('accNum').innerText.trim();
+  var btn = document.getElementById('copyBtn');
+  function done(){
+    btn.innerText = 'Copied ✅';
+    setTimeout(()=>{ btn.innerText='Copy'; }, 1500);
+  }
+  function fallbackCopy(){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); }catch(err){}
+    document.body.removeChild(ta);
+    done();
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+function logout(){ localStorage.removeItem('sterling_user'); window.location.href='signup.html'; }
+</script>
+</body>
+</html>
