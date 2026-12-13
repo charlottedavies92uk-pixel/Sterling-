@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sterling Bank</title>
+<style>
+body{font-family:Arial;background:#0a0a0a;color:white;padding:20px}
+.box{background:#1a1a1a;padding:15px;border-radius:12px;margin:10px 0}
+input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:none}
+button{width:100%;padding:14px;background:#c80000;color:white;border:none;border-radius:10px;font-weight:bold}
+.green{color:#00e676}.red{color:#ff5252}
+</style>
+</head>
+<body>
+
+<div id="login">
+<h1 style="color:#ff5252">🏦 Sterling Bank</h1>
+<p>Login to continue</p>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<p style="font-size:12px;color:gray">User demo: user / 1234</p>
+</div>
+
+<div id="admin" style="display:none">
+<h1>👑 Sterling Admin</h1>
+<p>Welcome, ColePayAdmin2026</p>
+<div class="box">MELE Capital: <b>₦401</b></div>
+<div class="box">Total Sales: <b>₦0</b></div>
+<div class="box">Total Profit (Sieve One Side): <b class="green">₦0</b></div>
+<div class="box">
+<h3>📢 Notification Test</h3>
+<button onclick="notify()">Send "Data Don Enter" Alert</button>
+<p id="alert"></p>
+</div>
+<div class="box">
+<h3>Recent Orders</h3>
+<p>1GB - ₦299 cost - MELE delivered ✅</p>
+<p>Profit go show here when customer buy.</p>
+</div>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div id="userDash" style="display:none">
+<h1>Hi User 👋</h1>
+<p>Sterling Bank</p>
+<div class="box">Your Balance: ₦0</div>
+<div class="box">Buy Data: 1GB - ₦550 <br><br><button onclick="buy()">Buy Now</button><p id="msg"></p></div>
+<button onclick="logout()">Logout</button>
+</div>
+
+<script>
+function login(){
+let u=document.getElementById('user').value;
+let p=document.getElementById('pass').value;
+if(u==="ColePayAdmin2026" && p==="Colepay@admin!!!"){
+document.getElementById('login').style.display='none';
+document.getElementById('admin').style.display='block';
+}else{
+document.getElementById('login').style.display='none';
+document.getElementById('userDash').style.display='block';
+}
+}
+function notify(){
+document.getElementById('alert').innerHTML="✅ Your 1GB don enter! Enjoy — Sterling Bank";
+alert("✅ Your 1GB don enter! Enjoy — Sterling Bank");
+}
+function buy(){
+document.getElementById('msg').innerHTML="✅ Order sent! You go get notification when data enter.";
+}
+function logout(){location.reload();}
+</script>
+</body>
+</html>
