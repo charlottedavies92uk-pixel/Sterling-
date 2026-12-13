@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Virtual Card</title>
+<style>
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
+.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+button{width:100%; padding:14px; border:none; border-radius:12px; background:#111827; color:white; font-size:16px; margin-top:8px;}
+body.dark{background:#0f172a; color:white;}
+body.dark .card{background:#1e293b; color:white;}
+</style>
+</head>
+<body>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<h2 style="margin:0;">💳 Virtual Card</h2>
+<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+</div>
+<p style="opacity:0.7;">Use for online payments. Money go comot from your Main Balance.</p>
+
+<div style="background:linear-gradient(135deg,#4f46e5,#9333ea); color:white; padding:22px; border-radius:20px;">
+<p style="margin:0; opacity:0.8;">STERLING • VISA</p>
+<h2 id="cardNum" style="letter-spacing:2px; margin:16px 0;">•••• •••• •••• ••••</h2>
+<div style="display:flex; justify-content:space-between;">
+<div><small>CARD HOLDER</small><br><b id="holder">---</b></div>
+<div><small>EXPIRY</small><br><b id="expiry">--/--</b></div>
+<div><small>CVV</small><br><b id="cvv">•••</b></div>
+</div>
+<p style="margin-top:12px;"><button onclick="toggleCardEye()" id="cardEye" style="width:auto; background:white; color:black; padding:8px 14px; font-size:14px;">👁️ Show Details</button></p>
+</div>
+
+<div class="card" style="text-align:center;">
+<p>Card Status: <b id="status">Active ✅</b></p>
+<button onclick="freeze()" id="freezeBtn" style="background:#dc2626;">Freeze Card 🧊</button>
+<button onclick="createCard()" style="background:#16a34a;">Create / Recreate Card</button>
+<p style="font-size:13px; opacity:0.7;">Freeze if you lose am or see strange transaction. Unfreeze anytime.</p>
+</div>
+<br><a href="index.html">← Back to Home</a>
+
+<script>
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
+
+let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
+if(!u) window.location.href='signup.html';
+let card = JSON.parse(localStorage.getItem('sterling_card')||'null');
+let shown = false;
+let frozen = localStorage.getItem('sterling_card_frozen')==='1';
+
+function render(){
+  if(!card){ document.getElementById('holder').innerText = u.name.toUpperCase(); document.getElementById('expiry').innerText='--/--'; return; }
+  document.getElementById('holder').innerText = u.name.toUpperCase();
+  document.getElementById('expiry').innerText = card.expiry;
+  document.getElementById('status').innerText = frozen ? 'Frozen 🧊' : 'Active ✅';
+  document.getElementById('freezeBtn').innerText = frozen ? 'Unfreeze Card 🔥' : 'Freeze Card 🧊';
+  document.getElementById('freezeBtn').style.background = frozen ? '#16a34a' : '#dc2626';
+  if(shown){
+    document.getElementById('cardNum').innerText = card.num;
+    document.getElementById('cvv').innerText = card.cvv;
+    document.getElementById('cardEye').innerText = '🙈 Hide Details';
+  } else {
+    document.getElementById('cardNum').innerText = '•••• •••• •••• '+card.num.slice(-4);
+    document.getElementById('cvv').innerText = '•••';
+    document.getElementById('cardEye').innerText = '👁️ Show Details';
+  }
+}
+function toggleCardEye(){ if(!card) return alert('Create card first'); shown=!shown; render(); }
+function createCard(){
+  let num = '5399 ';
+  for(let i=0;i<3;i++){ num += Math.floor(1000+Math.random()*9000)+' '; }
+  num = num.trim();
+  let cvv = Math.floor(100+Math.random()*900).toString();
+  let expiry = '12/29';
+  card = {num, cvv, expiry};
+  localStorage.setItem('sterling_card', JSON.stringify(card));
+  localStorage.setItem('sterling_card_frozen','0'); frozen=false;
+  shown=true; render(); alert('Virtual Card Created!');
+}
+function freeze(){
+  if(!card) return alert('Create card first');
+  frozen=!frozen; localStorage.setItem('sterling_card_frozen', frozen?'1':'0'); render();
+}
+render();
+</script>
+</body>
+</html>
