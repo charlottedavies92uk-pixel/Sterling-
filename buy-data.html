@@ -1,45 +1,87 @@
 <!DOCTYPE html>
 <html>
-<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Buy Data - Sterling</title></head>
-<body style="font-family:sans-serif; background:#f8fafc; padding:20px; max-width:450px; margin:auto;">
-<a href="index.html">← Back</a>
-<h1>Buy Data</h1>
-<p>Balance: ₦<b id="bal">0.00</b></p>
-<label>Phone Number</label><br>
-<input id="phone" placeholder="e.g. 09031234567" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;"><br>
-<label>Network</label><br>
-<select id="net" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;">
-<option>MTN</option><option>Airtel</option><option>Glo</option><option>9mobile</option>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Buy Data</title>
+<style>
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
+.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+input,select{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box;}
+button{width:100%; padding:14px; border:none; border-radius:12px; background:#06b6d4; color:white; font-size:16px; margin-top:8px;}
+body.dark{background:#0f172a; color:white;}
+body.dark .card{background:#1e293b; color:white;}
+body.dark input, body.dark select{background:#1e293b; color:white; border-color:#334155;}
+</style>
+</head>
+<body>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<h2 style="margin:0;">📶 Buy Data (Real)</h2>
+<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+</div>
+<p style="opacity:0.7;">Balance: ₦<b id="bal">0</b> • Powered by MELE DATA</p>
+<div class="card">
+<b>Buy Data</b>
+<select id="network" onchange="updatePlans()">
+<option value="MTN">MTN</option>
+<option value="AIRTEL">Airtel</option>
+<option value="GLO">Glo</option>
+<option value="9MOBILE">9mobile</option>
 </select>
-<label>Data Plan</label><br>
-<select id="plan" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;">
-<option value="500">500MB - ₦500</option>
-<option value="1000">1GB - ₦1,000</option>
-<option value="2000">2GB - ₦2,000</option>
-<option value="5000">5GB - ₦5,000</option>
-<option value="10000">10GB - ₦10,000</option>
-</select>
-<button onclick="buy()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Buy Data</button>
-<p id="msg"></p>
+<select id="plan"></select>
+<input id="phone" placeholder="Phone e.g. 08012345678" maxlength="11">
+<p id="preview" style="font-size:13px; opacity:0.7;"></p>
+<button onclick="buy()">Buy Data</button>
+</div>
+<br><a href="index.html">← Back to Home</a>
 <script>
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
 let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
 if(!u) window.location.href='signup.html';
-document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString('en-NG',{minimumFractionDigits:2});
-function buy(){
-  let phone=document.getElementById('phone').value.trim();
-  let amt=Number(document.getElementById('plan').value);
-  let msg=document.getElementById('msg');
-  if(!phone || phone.length<10){ msg.style.color='red'; msg.innerText='Enter correct phone number'; return; }
-  if(amt > Number(u.balance||0)){ msg.style.color='red'; msg.innerText='Insufficient balance. Add money first.'; return; }
-  u.balance = Number(u.balance||0) - amt;
-  localStorage.setItem('sterling_user', JSON.stringify(u));
-  let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
-  let planText=document.getElementById('plan').options[document.getElementById('plan').selectedIndex].text;
-  tx.push({type:'Buy Data - '+document.getElementById('net').value+' '+planText+' to '+phone, amount:amt, date:new Date().toLocaleString()});
-  localStorage.setItem('sterling_txns', JSON.stringify(tx));
-  msg.style.color='green'; msg.innerText='Data sent! Redirecting...';
-  setTimeout(()=> window.location.href='index.html', 1200);
+document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString();
+const PLANS = {
+  MTN: [{id:546,label:'500MB - ₦290',price:290},{id:530,label:'1GB - ₦450',price:450},{id:531,label:'2GB - ₦900',price:900},{id:529,label:'5GB - ₦2100',price:2100}],
+  AIRTEL: [{id:592,label:'1GB - ₦550',price:550},{id:619,label:'600MB - ₦400',price:400}],
+  GLO: [{id:448,label:'600MB - ₦350',price:350}],
+  '9MOBILE': [{id:625,label:'200MB - ₦300',price:300}]
+};
+function updatePlans(){
+  let n = document.getElementById('network').value;
+  let sel = document.getElementById('plan');
+  sel.innerHTML = PLANS[n].map(p=>`<option value="${p.id}" data-price="${p.price}">${p.label}</option>`).join('');
+  updatePreview();
+}
+function updatePreview(){
+  let sel = document.getElementById('plan');
+  let price = sel.options[sel.selectedIndex]?.dataset.price || 0;
+  document.getElementById('preview').innerText = 'You go pay ₦'+Number(price).toLocaleString()+' • Cashback 1% back';
+}
+document.getElementById('plan').addEventListener('change', updatePreview);
+updatePlans();
+async function buy(){
+  let phone = document.getElementById('phone').value.trim();
+  let plan_id = document.getElementById('plan').value;
+  let price = Number(document.getElementById('plan').selectedOptions[0].dataset.price);
+  let net = document.getElementById('network').value;
+  if(phone.length!==11) return alert('Enter correct 11-digit phone');
+  if(price > Number(u.balance||0)) return alert('Insufficient balance');
+  if(!confirm('Buy '+net+' data for '+phone+' - ₦'+price.toLocaleString()+' ?')) return;
+  try{
+    let r = await fetch('/api/buy-data', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({phone, plan_id})});
+    let d = await r.json();
+    if(!r.ok) return alert('MELE failed: '+(d.message||d.error||JSON.stringify(d)));
+    // Success - deduct
+    u.balance = Number(u.balance||0) - price;
+    localStorage.setItem('sterling_user', JSON.stringify(u));
+    let cb = Math.round(price*0.01);
+    let cur = Number(localStorage.getItem('sterling_cashback')||0)+cb;
+    localStorage.setItem('sterling_cashback', cur);
+    let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+    tx.push({type:'Data - '+net, amount:price, date:new Date().toLocaleString()});
+    localStorage.setItem('sterling_txns', JSON.stringify(tx));
+    alert('Data sent! ✅\n🎁 Cashback +₦'+cb);
+    window.location.href='index.html';
+  }catch(e){ alert('Network error: '+e); }
 }
 </script>
 </body>
-</html>
+  </html>
