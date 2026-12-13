@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Target Savings</title>
+<style>
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
+.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+input,select{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box;}
+button{width:100%; padding:14px; border:none; border-radius:12px; background:#f59e0b; color:white; font-size:16px; margin-top:8px;}
+.bar{height:12px; background:#e2e8f0; border-radius:20px; overflow:hidden;}
+.fill{height:100%; background:#f59e0b; width:0%;}
+body.dark{background:#0f172a; color:white;}
+body.dark .card{background:#1e293b; color:white;}
+body.dark input, body.dark select{background:#1e293b; color:white; border-color:#334155;}
+body.dark .bar{background:#334155;}
+</style>
+</head>
+<body>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<h2 style="margin:0;">🎯 Target Savings</h2>
+<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+</div>
+<p style="opacity:0.7;">Set goal, save small small, reach am. Earn 12% when you complete.</p>
+
+<div class="card">
+<b>Create New Target</b>
+<input id="goalName" placeholder="e.g. Rent, iPhone, School Fees">
+<input id="goalAmt" type="number" placeholder="Target Amount e.g. 500000">
+<input id="goalDate" type="date">
+<button onclick="createGoal()">Create Target</button>
+</div>
+
+<div id="goals"></div>
+<br><a href="index.html">← Back to Home</a>
+
+<script>
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
+
+let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
+if(!u) window.location.href='signup.html';
+let goals = JSON.parse(localStorage.getItem('sterling_goals')||'[]');
+
+function render(){
+  let box = document.getElementById('goals');
+  if(!goals.length){ box.innerHTML='<div class="card" style="text-align:center; color:#64748b;">No target yet. Create one above.</div>'; return; }
+  box.innerHTML = goals.map((g,i)=>{
+    let pct = Math.min(100, Math.round((g.saved/g.target)*100));
+    return '<div class="card"><b>'+g.name+'</b> <span style="float:right;">'+pct+'%</span><br><small>₦'+Number(g.saved).toLocaleString()+' / ₦'+Number(g.target).toLocaleString()+' • Due: '+g.date+'</small><div class="bar" style="margin:10px 0;"><div class="fill" style="width:'+pct+'%"></div></div><input id="add'+i+'" type="number" placeholder="Add amount"><button onclick="addToGoal('+i+')">Add to Target</button><button onclick="withdrawGoal('+i+')" style="background:#dc2626;">Withdraw & Close Goal</button></div>';
+  }).join('');
+}
+function createGoal(){
+  let name=document.getElementById('goalName').value.trim();
+  let amt=Number(document.getElementById('goalAmt').value);
+  let date=document.getElementById('goalDate').value;
+  if(!name||!amt||!date) return alert('Fill name, amount and date');
+  goals.push({name, target:amt, saved:0, date});
+  localStorage.setItem('sterling_goals', JSON.stringify(goals));
+  alert('Target created!');
+  location.reload();
+}
+function addToGoal(i){
+  let a=Number(document.getElementById('add'+i).value);
+  if(!a) return alert('Enter amount');
+  if(a > Number(u.balance||0)) return alert('Insufficient main balance');
+  u.balance-=a; goals[i].saved+=a;
+  localStorage.setItem('sterling_user', JSON.stringify(u));
+  localStorage.setItem('sterling_goals', JSON.stringify(goals));
+  if(goals[i].saved>=goals[i].target) alert('🎉 Congratulations! You don reach your target: '+goals[i].name);
+  else alert('Added ₦'+a.toLocaleString()+' to '+goals[i].name);
+  location.reload();
+}
+function withdrawGoal(i){
+  if(!confirm('Withdraw ₦'+Number(goals[i].saved).toLocaleString()+' and close this goal?')) return;
+  u.balance = Number(u.balance||0) + Number(goals[i].saved);
+  localStorage.setItem('sterling_user', JSON.stringify(u));
+  goals.splice(i,1);
+  localStorage.setItem('sterling_goals', JSON.stringify(goals));
+  alert('Goal closed, money back to main balance');
+  location.reload();
+}
+render();
+</script>
+</body>
+  </html>
