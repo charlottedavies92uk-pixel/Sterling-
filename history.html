@@ -1,43 +1,44 @@
 <!DOCTYPE html>
 <html>
-<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>History</title>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>History - Sterling</title>
 <style>
-body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
-.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#0f0f1a; color:#fff;}
+.card{background:#1e1e2e; padding:16px; border-radius:16px; margin-top:12px;}
 button{width:100%; padding:12px; border:none; border-radius:12px; background:#475569; color:white; font-size:14px; margin-top:8px;}
-input{width:100%; padding:12px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box;}
-body.dark{background:#0f172a; color:white;}
-body.dark .card{background:#1e293b; color:white;}
-body.dark input{background:#1e293b; color:white; border-color:#334155;}
+input{width:100%; padding:12px; margin:8px 0; border-radius:12px; border:1px solid #333; background:#0f0f1a; color:#fff; box-sizing:border-box;}
 </style>
 </head>
 <body>
 <div style="display:flex; justify-content:space-between; align-items:center;">
 <h2 style="margin:0;">📜 History</h2>
-<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+<a href="index.html" style="color:#a5b4fc">← Home</a>
 </div>
 <p style="opacity:0.7;">All your transactions in one place.</p>
+<p>Balance: ₦<b id="bal">0.00</b></p>
 
 <div class="card">
 <input id="search" placeholder="Search e.g. Transfer, Bills, Add Money..." oninput="render()">
 <div id="list" style="font-size:14px;"></div>
 <button onclick="clearHist()" style="background:#dc2626;">Clear History</button>
 </div>
-<br><a href="index.html">← Back to Home</a>
+<br><a href="index.html" style="color:#a5b4fc">← Back to Home</a>
 
 <script>
-let isDark = localStorage.getItem('sterling_dark')==='1';
-if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
-function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
-
 let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
 if(!u) window.location.href='signup.html';
+document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString('en-NG',{minimumFractionDigits:2});
 
 function render(){
   let q = document.getElementById('search').value.toLowerCase();
   let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]').slice().reverse();
   if(q) tx = tx.filter(t=> (t.type+' '+t.amount).toLowerCase().includes(q));
-  document.getElementById('list').innerHTML = tx.length ? tx.map(t=>'<div style="border-bottom:1px solid #eee; padding:10px 0;"><b>'+t.type+'</b><br>₦'+Number(t.amount).toLocaleString()+' • <small>'+t.date+'</small></div>').join('') : '<p>No transactions found</p>';
+  document.getElementById('list').innerHTML = tx.length ? tx.map(t=>{
+    let amt = Number(t.amount);
+    let isOut = amt < 0 || t.type.toLowerCase().includes('withdraw') || t.type.toLowerCase().includes('sent');
+    let color = isOut ? '#f87171' : '#4ade80';
+    let sign = isOut ? '-' : '+';
+    return `<div style="border-bottom:1px solid #333; padding:12px 0; display:flex; justify-content:space-between;"><div><b>${t.type}</b><br><small style="color:#94a3b8">${t.date}</small></div><b style="color:${color}">${sign}₦${Math.abs(amt).toLocaleString('en-NG',{minimumFractionDigits:2})}</b></div>`;
+  }).join('') : '<p>No transactions found</p>';
 }
 render();
 function clearHist(){
@@ -48,4 +49,4 @@ function clearHist(){
 }
 </script>
 </body>
-  </html>
+</html>
