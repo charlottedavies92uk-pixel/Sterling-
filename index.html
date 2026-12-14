@@ -58,6 +58,7 @@ body.dark .mini{background:#2a2a2a; color:white;}
 <a href="virtual-card.html" class="mini"><span>💳</span>Virtual Card</a>
 <a href="history.html" class="mini"><span>📜</span>History</a>
 <a href="profile.html" class="mini"><span>👤</span>Profile</a>
+<a href="banks.html" class="mini"><span>🏦</span>My Banks</a>
 <a href="settings.html" class="mini"><span>⚙️</span>Settings</a>
 </div>
 </div>
@@ -68,7 +69,7 @@ body.dark .mini{background:#2a2a2a; color:white;}
 <button onclick="logout()" class="logout">Logout</button>
 <script>
 if(localStorage.getItem('sterling_pin') && sessionStorage.getItem('sterling_unlocked')!=='1'){ window.location.href='pin-lock.html'; }
-let isDark = localStorage.getItem('sterling_dark')==='1';
+let isDark = localStorage.getItem('sterling_dark')!=='0';
 if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
 function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
 function fmt(n){ return Number(n||0).toLocaleString('en-NG',{minimumFractionDigits:2, maximumFractionDigits:2}); }
