@@ -1,17 +1,52 @@
 <!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>My Banks</title>
-<style>body{font-family:sans-serif;background:#0f0f1a;color:#fff;padding:20px}input,select{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none}button{width:100%;padding:14px;background:#00c853;color:#fff;border:none;border-radius:10px;font-weight:bold}.card{background:#1e1e2e;padding:12px;border-radius:12px;margin:10px 0}</style></head>
-<body>
-<h2>💳 My Banks</h2>
-<a href="index.html" style="color:#aaa">← Back</a>
-<input id="bankName" placeholder="Bank Name e.g OPay">
-<input id="accNum" placeholder="Account Number e.g 8084777885">
-<input id="accName" placeholder="Account Name">
-<button onclick="saveBank()">Save Bank</button>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>My Banks - Sterling</title></head>
+<body style="font-family:sans-serif; background:#0f0f1a; color:#fff; padding:20px; max-width:450px; margin:auto;">
+<a href="index.html" style="color:#a5b4fc">← Back</a>
+<h1 style="color:#fff">💳 My Banks</h1>
+<p style="color:#cbd5e1">Save your bank once, use am for all withdraws.</p>
+
+<label style="color:#cbd5e1">Bank Name</label><br>
+<input id="bankName" placeholder="e.g OPay" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;"><br>
+
+<label style="color:#cbd5e1">Account Number</label><br>
+<input id="accNum" placeholder="e.g 8084777885" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;"><br>
+
+<label style="color:#cbd5e1">Account Name</label><br>
+<input id="accName" placeholder="e.g Destiny Nmesoma Sylvanus" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;"><br>
+
+<button onclick="saveBank()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">+ Add Bank / Save Bank</button>
+
+<p id="msg"></p>
 <div id="list"></div>
+
 <script>
-function load(){let b=JSON.parse(localStorage.getItem('sterling_banks')||'[]');document.getElementById('list').innerHTML=b.map((x,i)=>`<div class="card"><b>${x.bank}</b><br>${x.num} - ${x.name}<br><button onclick="delBank(${i})" style="background:#ff4444;margin-top:8px">Delete</button></div>`).join('')||'<p>No bank saved yet</p>';}
-function saveBank(){let bank=document.getElementById('bankName').value, num=document.getElementById('accNum').value, name=document.getElementById('accName').value;if(!bank||!num||!name) return alert('Fill all');let b=JSON.parse(localStorage.getItem('sterling_banks')||'[]');b.push({bank,num,name});localStorage.setItem('sterling_banks',JSON.stringify(b));load();alert('Bank saved!');}
-function delBank(i){let b=JSON.parse(localStorage.getItem('sterling_banks')||'[]');b.splice(i,1);localStorage.setItem('sterling_banks',JSON.stringify(b));load();}
+function load(){
+  let b = JSON.parse(localStorage.getItem('sterling_banks')||'[]');
+  let list = document.getElementById('list');
+  if(b.length==0){ list.innerHTML='<p style="color:#94a3b8">No bank saved yet. Add your OPay above.</p>'; return; }
+  list.innerHTML = '<h3>Saved Banks</h3>' + b.map((x,i)=>`<div style="background:#1e1e2e; padding:14px; border-radius:12px; margin:10px 0;"><b>${x.bank}</b><br><span style="color:#cbd5e1">${x.num} - ${x.name}</span><br><button onclick="delBank(${i})" style="background:#ef4444; color:#fff; border:none; padding:10px 14px; border-radius:10px; margin-top:8px;">Delete</button></div>`).join('');
+}
+function saveBank(){
+  let bank=document.getElementById('bankName').value.trim();
+  let num=document.getElementById('accNum').value.trim();
+  let name=document.getElementById('accName').value.trim();
+  if(!bank||!num||!name){ document.getElementById('msg').innerText='Fill all 3 fields'; document.getElementById('msg').style.color='#f87171'; return; }
+  let b=JSON.parse(localStorage.getItem('sterling_banks')||'[]');
+  b.push({bank,num,name});
+  localStorage.setItem('sterling_banks',JSON.stringify(b));
+  document.getElementById('msg').innerText='Bank saved! Go to Withdraw, e go show there.';
+  document.getElementById('msg').style.color='#4ade80';
+  document.getElementById('bankName').value=''; document.getElementById('accNum').value=''; document.getElementById('accName').value='';
+  load();
+}
+function delBank(i){
+  let b=JSON.parse(localStorage.getItem('sterling_banks')||'[]');
+  b.splice(i,1);
+  localStorage.setItem('sterling_banks',JSON.stringify(b));
+  load();
+}
 load();
-</script></body></html>
+</script>
+</body>
+</html>
