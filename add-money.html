@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add Money - Sterling</title>
+<style>
+:root{ --bg:#f6f6f6; --card:#fff; --text:#000; --muted:#666; --border:#ddd; --input-bg:#fff; }
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f0f0f; --card:#1c1c1e; --text:#fff; --muted:#aaa; --border:#333; --input-bg:#2c2c2e; }
+}
+*{box-sizing:border-box}
+body{font-family:system-ui;background:var(--bg);color:var(--text);margin:0;padding:16px}
+.card{max-width:600px;margin:0 auto;background:var(--card);padding:20px;border-radius:16px;border:1px solid var(--border)}
+a{color:#f97316;text-decoration:none;font-weight:700}
+h1{margin:10px 0 4px} p{color:var(--muted);font-size:14px}
+label{font-weight:700;display:block;margin-top:16px}
+input{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;margin-top:6px;background:var(--input-bg);color:var(--text);font-size:16px}
+.btn{width:100%;padding:14px;border:0;border-radius:10px;margin-top:12px;font-weight:700;cursor:pointer;font-size:16px}
+.orange{background:#f97316;color:#fff}
+.black{background:#000;color:#fff}
+@media (prefers-color-scheme: dark){ .black{background:#fff;color:#000} }
+.success{background:#f0fdf4;padding:14px;border-radius:10px}
+@media (prefers-color-scheme: dark){ .success{background:#0a2e1a} }
+.copy{padding:10px 16px;background:#f97316;color:#fff;border:0;border-radius:8px;margin-top:8px;cursor:pointer}
+pre{font-size:11px;white-space:pre-wrap;opacity:.8;background:rgba(0,0,0,.05);padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="card">
+<a href="index.html">← Back Home</a>
+<h1>Add Money</h1>
+<p>Generate your own PalmPay virtual account. Transfer to am, money go enter your Sterling wallet.</p>
+<label>Full Legal Name</label>
+<input id="vaName" placeholder="e.g. John Doe" autocomplete="name">
+<label>Email</label>
+<input id="vaEmail" placeholder="you@email.com" autocomplete="email">
+<label>BVN or NIN - 11 digits</label>
+<input id="vaBvn" placeholder="11 digits" maxlength="11" inputmode="numeric" autocomplete="off">
+<p style="font-size:12px">Must be real BVN/NIN matching your name. Fake one go fail for PalmPay.</p>
+<button class="btn orange" onclick="generateVA()">Generate My Account</button>
+<div id="vaResult" style="margin-top:14px"></div>
+<div id="savedBox" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
+  <b>Your Saved Account:</b>
+  <p id="savedText"></p>
+  <button class="btn black" onclick="copySaved()">Copy Account Number</button>
+</div>
+</div>
+<script>
+function loadSaved(){
+  const s = localStorage.getItem('my_va');
+  if(s){
+    const j = JSON.parse(s);
+    document.getElementById('savedBox').style.display='block';
+    document.getElementById('savedText').innerHTML = `Bank: ${j.bank}<br>Account: <b>${j.acct}</b><br>Name: ${j.name}`;
+  }
+}
+function copySaved(){
+  const j = JSON.parse(localStorage.getItem('my_va'));
+  navigator.clipboard.writeText(j.acct);
+  alert('Copied! '+j.acct);
+}
+async function generateVA(){
+  const name = document.getElementById('vaName').value.trim();
+  const email = document.getElementById('vaEmail').value.trim();
+  const bvn = document.getElementById('vaBvn').value.trim();
+  const key = localStorage.getItem('vtstack_key');
+  if(!name || !email || bvn.length !== 11) return alert('Fill name, email + 11-digit BVN/NIN');
+  if(!key) return alert('Admin never set VTStack Key yet - go admin-vtstack.html');
+  document.getElementById('vaResult').innerHTML = 'Creating your aza... wait...';
+  try{
+    const res = await fetch('/api/create-account', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-admin-key': key },
+      body: JSON.stringify({ fullName:name, email:email, bvn:bvn })
+    });
+    const data = await res.json();
+    console.log(data);
+    const acct = data?.data?.accountNumber || data?.accountNumber || data?.data?.account_number || data?.data?.accountNo || data?.data?.nuban || '';
+    const bank = data?.data?.bankName || data?.bankName || 'PalmPay';
+    if(!acct){
+      document.getElementById('vaResult').innerHTML = `<p><b>VTStack say:</b></p><pre>${JSON.stringify(data,null,2)}</pre>`;
+      return;
+    }
+    document.getElementById('vaResult').innerHTML = `
+      <div class="success">
+        <b>✅ Your Account Ready!</b><br>
+        Bank: ${bank}<br>
+        Account Number: <b style="font-size:24px">${acct}</b><br>
+        Name: ${name}<br>
+        <button class="copy" onclick="navigator.clipboard.writeText('${acct}');alert('Copied!')">Copy Account Number</button>
+        <p style="font-size:12px">Transfer any amount to this aza, money go show for your wallet.</p>
+      </div>
+    `;
+    localStorage.setItem('my_va', JSON.stringify({acct,bank,name}));
+    loadSaved();
+  }catch(e){
+    document.getElementById('vaResult').innerHTML = 'Failed: '+e.message;
+  }
+}
+loadSaved();
+</script>
+</body>
+</html>
