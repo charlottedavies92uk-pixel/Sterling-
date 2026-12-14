@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Settings - Sterling</title>
+<style>
+body{font-family:sans-serif; margin:0; background:#f2f0ff; padding:16px;}
+.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+.row{display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid #eee; text-decoration:none; color:#111;}
+.row:last-child{border-bottom:none;}
+a{color:#5b2ee5; text-decoration:none; font-weight:700;}
+button{width:100%; padding:14px; border:none; border-radius:12px; font-size:16px; margin-top:10px;}
+</style>
+</head>
+<body>
+<a href="index.html">← Back Home</a>
+<h2>⚙️ Settings</h2>
+<div style="display:flex; gap:12px; align-items:center; background:white; padding:16px; border-radius:16px;">
+<div style="width:50px; height:50px; background:#5b2ee5; color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px;">👤</div>
+<div><b id="sName">User</b><br><small id="sAcc" style="opacity:.6;">Acc: --- • PalmPay</small></div>
+</div>
+<div class="card">
+<b>🔒 Security</b>
+<a class="row" href="pin-lock.html">Change PIN <span>›</span></a>
+<a class="row" href="pin-lock.html">Set PIN <span>›</span></a>
+<div class="row">PIN Status <b id="pinSt">Not Set</b></div>
+</div>
+<div class="card">
+<b>👤 Account</b>
+<a class="row" href="profile.html">Profile <span>›</span></a>
+<a class="row" href="history.html">Transaction History <span>›</span></a>
+<div class="row">Dark Mode <button id="darkBtn" onclick="toggleDark()" style="width:auto; padding:6px 12px; background:#eee;">🌙</button></div>
+</div>
+<div class="card">
+<b>🔄 Switch Account</b>
+<p style="font-size:13px; opacity:.7;">Logout and login to another account, like PalmPay.</p>
+<button onclick="switchAcc()" style="background:#5b2ee5; color:white;">Login to Another Account</button>
+<button onclick="logout()" style="background:#ff3b30; color:white;">Logout</button>
+</div>
+<script>
+let u = JSON.parse(localStorage.getItem('sterling_user')||'{}');
+document.getElementById('sName').innerText = u.name || 'User';
+let va=null; try{va=JSON.parse(localStorage.getItem('my_va')||'null');}catch(e){}
+document.getElementById('sAcc').innerText = 'Acc: '+(va?.acct || u.account || '---')+' • '+(va?.bank||'PalmPay');
+document.getElementById('pinSt').innerText = localStorage.getItem('sterling_pin') ? 'Set ✅' : 'Not Set';
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.style.background='#121212'; document.body.style.color='white'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); location.reload(); }
+function logout(){ sessionStorage.removeItem('sterling_unlocked'); localStorage.removeItem('sterling_user'); window.location.href='signup.html'; }
+function switchAcc(){ if(confirm('Switch account? You go logout and login another account.')){ sessionStorage.removeItem('sterling_unlocked'); localStorage.removeItem('sterling_user'); window.location.href='signup.html'; } }
+</script>
+</body>
+</html>
