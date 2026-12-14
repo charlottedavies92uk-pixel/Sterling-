@@ -1,0 +1,15 @@
+<script>
+let u = JSON.parse(localStorage.getItem('sterling_user')||'{}');
+if(localStorage.getItem('correct_fixed')!=='1'){
+  u.balance = Number(u.balance||0) - 100;
+  localStorage.setItem('sterling_user', JSON.stringify(u));
+  let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+  tx.push({type:'Correction - Extra 100 removed', amount:-100, date:new Date().toLocaleString()});
+  localStorage.setItem('sterling_txns', JSON.stringify(tx));
+  localStorage.setItem('correct_fixed','1');
+  alert('Removed extra ₦98. Correct balance: ₦' + u.balance);
+} else {
+  alert('Already corrected. Balance: ₦' + u.balance);
+}
+window.location.href='index.html';
+</script>
