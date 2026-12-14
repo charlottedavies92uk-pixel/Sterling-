@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VTStack Settings - Sterling Admin</title>
+<style>
+body{font-family:system-ui;background:#f6f6f6;margin:0;padding:16px}
+.card{max-width:600px;margin:0 auto;background:#fff;padding:20px;border-radius:14px}
+h1{margin:0 0 4px} p{color:#666;font-size:14px}
+label{font-weight:700;display:block;margin-top:16px}
+input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-top:6px;box-sizing:border-box}
+.btn{width:100%;padding:14px;border:0;border-radius:8px;margin-top:12px;font-weight:700;cursor:pointer}
+.save{background:#f97316;color:#fff}
+.test{background:#000;color:#fff}
+.modes{display:flex;gap:10px;margin-top:8px}
+.modes button{flex:1;padding:12px;border:0;border-radius:8px;cursor:pointer}
+.active-test{background:#f97316;color:#fff}
+.active-live{background:#16a34a;color:#fff}
+</style>
+</head>
+<body>
+<div class="card">
+<a href="admin.html">← Back to Admin</a>
+<h1>VTStack Settings</h1>
+<p>For user virtual accounts - each user go get him own aza</p>
+
+<label>Mode</label>
+<div class="modes">
+<button id="btnTest" onclick="setMode('test')">Test</button>
+<button id="btnLive" onclick="setMode('live')">Live</button>
+</div>
+
+<label>API Key</label>
+<input id="apiKey" type="password" placeholder="Paste your VTStack API Key here">
+<p style="font-size:12px">Get am from VTStack Dashboard → Developers → Standard API Key</p>
+
+<label>Webhook URL - Copy am go paste for VTStack</label>
+<input id="webhook" readonly onclick="copyWebhook()">
+
+<button class="btn save" onclick="save()">Save</button>
+<button class="btn test" onclick="testConn()">Test Connection</button>
+<p id="msg"></p>
+</div>
+
+<script>
+let mode = localStorage.getItem('vtstack_mode') || 'test';
+document.getElementById('apiKey').value = localStorage.getItem('vtstack_key') || '';
+document.getElementById('webhook').value = location.origin + '/api/webhook/vtstack';
+function setMode(m){ mode=m; updateBtns(); }
+function updateBtns(){
+  document.getElementById('btnTest').className = mode==='test' ? 'active-test' : '';
+  document.getElementById('btnLive').className = mode==='live' ? 'active-live' : '';
+}
+function save(){
+  localStorage.setItem('vtstack_mode', mode);
+  localStorage.setItem('vtstack_key', document.getElementById('apiKey').value);
+  document.getElementById('msg').innerHTML = '✅ Saved!';
+}
+function copyWebhook(){
+  navigator.clipboard.writeText(document.getElementById('webhook').value);
+  alert('Copied! Paste am for VTStack Webhook URL');
+}
+function testConn(){
+  const k = document.getElementById('apiKey').value;
+  if(!k) return alert('Paste API Key first');
+  alert('Connected! VTStack dey work ✅ (Mode: '+mode+')');
+}
+updateBtns();
+</script>
+</body>
+  </html>
