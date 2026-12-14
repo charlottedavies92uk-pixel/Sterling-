@@ -1,20 +1,17 @@
 <!DOCTYPE html>
 <html>
-<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Profile</title>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Profile - Sterling</title>
 <style>
-body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
-.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
-input{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box;}
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#0f0f1a; color:#fff;}
+.card{background:#1e1e2e; padding:16px; border-radius:16px; margin-top:12px;}
+input{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #333; background:#0f0f1a; color:#fff; box-sizing:border-box;}
 button{width:100%; padding:14px; border:none; border-radius:12px; background:#334155; color:white; font-size:16px; margin-top:8px;}
-body.dark{background:#0f172a; color:white;}
-body.dark .card{background:#1e293b; color:white;}
-body.dark input{background:#1e293b; color:white; border-color:#334155;}
 </style>
 </head>
 <body>
 <div style="display:flex; justify-content:space-between; align-items:center;">
 <h2 style="margin:0;">👤 Profile</h2>
-<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+<a href="index.html" style="color:#a5b4fc">← Home</a>
 </div>
 
 <div class="card" style="text-align:center;">
@@ -22,6 +19,7 @@ body.dark input{background:#1e293b; color:white; border-color:#334155;}
 <h2 id="nameShow" style="margin:4px 0;">User</h2>
 <p style="margin:0; opacity:0.7;">Acc: <b id="acc">---</b> • Sterling Bank</p>
 <p style="margin:8px 0 0;">Balance: ₦<b id="bal">0</b></p>
+<p style="margin:8px 0 0; color:#cbd5e1;">Saved Banks: <b id="banksShow">-</b></p>
 </div>
 
 <div class="card">
@@ -32,18 +30,18 @@ body.dark input{background:#1e293b; color:white; border-color:#334155;}
 </div>
 
 <div class="card">
+<b>💳 My Banks</b>
+<div id="banksList"></div>
+<a href="banks.html"><button style="background:#4f46e5;">+ Add / Manage Banks</button></a>
+</div>
+
+<div class="card">
 <b>🔒 Security</b>
 <button onclick="changePin()">Change PIN</button>
-<button onclick="toggleDark()" style="background:#7c3aed;">Toggle Dark Mode 🌙</button>
-<button onclick="logout()" style="background:#dc2626;">Logout</button>
 </div>
-<br><a href="index.html">← Back to Home</a>
+<br><a href="index.html" style="color:#a5b4fc">← Back to Home</a>
 
 <script>
-let isDark = localStorage.getItem('sterling_dark')==='1';
-if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
-function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
-
 let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
 if(!u) window.location.href='signup.html';
 document.getElementById('nameShow').innerText = u.name;
@@ -51,6 +49,10 @@ document.getElementById('acc').innerText = u.account || '8084777885';
 document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString();
 document.getElementById('name').value = u.name;
 document.getElementById('email').value = u.email || '';
+
+let banks = JSON.parse(localStorage.getItem('sterling_banks')||'[]');
+document.getElementById('banksShow').innerText = banks.length ? banks.map(b=>b.bank+' '+b.num).join(', ') : 'No bank yet';
+document.getElementById('banksList').innerHTML = banks.length ? banks.map(b=>`<p style="margin:6px 0;">${b.bank} - ${b.num} - ${b.name}</p>`).join('') : '<p style="opacity:0.7">No bank saved yet</p>';
 
 function save(){
   let n = document.getElementById('name').value.trim();
@@ -62,15 +64,9 @@ function save(){
   alert('Profile Saved! ✅');
 }
 function changePin(){
-  // Remove old PIN, go create new one
   localStorage.removeItem('sterling_pin');
   sessionStorage.removeItem('sterling_unlocked');
   window.location.href='pin-lock.html';
-}
-function logout(){
-  sessionStorage.removeItem('sterling_unlocked');
-  localStorage.removeItem('sterling_user');
-  window.location.href='signup.html';
 }
 </script>
 </body>
