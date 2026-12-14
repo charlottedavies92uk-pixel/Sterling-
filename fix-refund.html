@@ -7,6 +7,7 @@ if(bal === 144){
   let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
   tx.push({type:'Force Refund - Withdraw failed', amount:100, date:new Date().toLocaleString()});
   localStorage.setItem('sterling_txns', JSON.stringify(tx));
+  localStorage.removeItem('refund100');
   alert('Forced refund done. Balance: ₦' + u.balance);
 } else {
   alert('Balance na ₦' + bal + ', no need refund.');
