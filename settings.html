@@ -21,6 +21,8 @@ button{width:100%; padding:14px; border:none; border-radius:12px; font-size:16px
 <b>🔒 Security</b>
 <a class="row" href="pin-lock.html">Change PIN <span>›</span></a>
 <a class="row" href="pin-lock.html">Set PIN <span>›</span></a>
+<a class="row" href="face-lock.html">👤 Face Lock Settings <span>›</span></a>
+<div class="row">Face Lock <b id="faceSt">Off</b></div>
 <div class="row">PIN Status <b id="pinSt">Not Set</b></div>
 </div>
 <div class="card">
@@ -41,6 +43,7 @@ document.getElementById('sName').innerText = u.name || 'User';
 let va=null; try{va=JSON.parse(localStorage.getItem('my_va')||'null');}catch(e){}
 document.getElementById('sAcc').innerText = 'Acc: '+(va?.acct || u.account || '---')+' • '+(va?.bank||'PalmPay');
 document.getElementById('pinSt').innerText = localStorage.getItem('sterling_pin') ? 'Set ✅' : 'Not Set';
+document.getElementById('faceSt').innerText = localStorage.getItem('sterling_face_set')==='yes' ? 'On ✅' : 'Off';
 let isDark = localStorage.getItem('sterling_dark')==='1';
 if(isDark){ document.body.style.background='#121212'; document.body.style.color='white'; }
 function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); location.reload(); }
