@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Electricity</title>
+<style>body{font-family:sans-serif;padding:16px;max-width:450px;margin:auto;background:#f8fafc} .card{background:white;padding:16px;border-radius:16px} input,select{width:100%;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #ddd;box-sizing:border-box} button{width:100%;padding:14px;border:none;border-radius:12px;background:#4f46e5;color:white;font-size:16px;margin-top:8px} body.dark{background:#0f172a;color:white} body.dark .card{background:#1e293b} body.dark input,body.dark select{background:#1e293b;color:white;border-color:#334155}</style></head>
+<body>
+<div style="display:flex;justify-content:space-between;"><h2>💡 Electricity - REAL Mele</h2><button onclick="toggleDark()" id="darkBtn" style="width:auto;background:none;font-size:22px;border:none;">🌙</button></div>
+<p>Balance: ₦<b id="bal">0</b></p>
+<div class="card">
+<select id="disco"><option value="">Select Disco</option><option value="ikedc">IKEDC - Ikeja</option><option value="ekedc">EKEDC - Eko</option><option value="aedc">AEDC - Abuja</option><option value="phed">PHED - Port Harcourt</option><option value="ibedc">IBEDC - Ibadan</option><option value="kedco">KEDCO - Kano</option><option value="kaedco">KAEDCO - Kaduna</option><option value="jed">JED - Jos</option><option value="eedc">EEDC - Enugu</option><option value="bedc">BEDC - Benin</option><option value="yedc">YEDC - Yola</option></select>
+<select id="meterType"><option value="prepaid">Prepaid</option><option value="postpaid">Postpaid</option></select>
+<input id="meter" placeholder="Meter Number" inputmode="numeric">
+<input id="amt" type="number" placeholder="Amount e.g. 5000" oninput="calcSell()">
+<p>You go pay: ₦<b id="sell">0</b></p>
+<button id="btn" onclick="buy()">Buy Electricity</button><p id="msg" style="font-size:13px;text-align:center;"></p>
+</div><br><a href="index.html">← Back</a>
+<script>
+function elecProfit(a){ if(a<=1000) return 50; if(a<=2000) return 80; if(a<=5000) return 100; if(a<=10000) return 150; return 200; }
+function calcSell(){ let a=Number(document.getElementById('amt').value||0); let sell=a+elecProfit(a); if(a>0) document.getElementById('sell').innerText=sell.toLocaleString(); else document.getElementById('sell').innerText='0'; return sell; }
+let isDark=localStorage.getItem('sterling_dark')==='1'; if(isDark){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️';}
+function toggleDark(){isDark=!isDark;localStorage.setItem('sterling_dark',isDark?'1':'0');document.body.classList.toggle('dark',isDark);document.getElementById('darkBtn').innerText=isDark?'☀️':'🌙';}
+let u=JSON.parse(localStorage.getItem('sterling_user')||'null'); if(!u) location.href='signup.html';
+document.getElementById('bal').innerText=Number(u.balance||0).toLocaleString();
+async function buy(){
+  let disco=document.getElementById('disco').value, meter=document.getElementById('meter').value.trim(), meterType=document.getElementById('meterType').value, a=Number(document.getElementById('amt').value);
+  if(!disco||!meter||!a||a<=0) return alert('Fill disco + meter + amount');
+  let sell = calcSell();
+  if(sell>Number(u.balance||0)) return alert('Insufficient - You need ₦'+sell.toLocaleString());
+  let btn=document.getElementById('btn'); btn.disabled=true; btn.innerText='Buying via Mele...';
+  try{
+    let r=await fetch('/api/electricity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({disco,meter,meterType,amount:a})});
+    let d=await r.json();
+    if(!d.success){ btn.disabled=false; btn.innerText='Buy Electricity'; document.getElementById('msg').innerText='Mele rejected ❌ Money NOT removed: '+(d.message||'Failed'); alert('Mele rejected ❌\nMoney still dey.\n'+(d.message||'Failed')); return; }
+    u.balance=Number(u.balance||0)-sell; localStorage.setItem('sterling_user',JSON.stringify(u));
+    let tx=JSON.parse(localStorage.getItem('sterling_txns')||'[]'); tx.unshift({type:'Electricity '+disco.toUpperCase()+' to '+meter,amount:-sell,date:new Date().toLocaleString()}); localStorage.setItem('sterling_txns',JSON.stringify(tx));
+    alert('Electricity Success ✅\n₦'+a.toLocaleString()+' to '+meter+' ('+disco.toUpperCase()+')\nToken: '+(d.data?.token||d.token||'Check SMS')+'\nYou pay ₦'+sell.toLocaleString()); location.href='index.html';
+  }catch(e){ btn.disabled=false; btn.innerText='Buy Electricity'; alert('Backend error ❌ Money NOT removed. Check /api/electricity + MELE_KEY'); }
+}
+</script></body></html>
