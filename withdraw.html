@@ -1,70 +1,135 @@
 <!DOCTYPE html>
 <html>
-<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Withdraw - Sterling</title></head>
-<body style="font-family:sans-serif; background:#0f0f1a; color:#fff; padding:20px; max-width:450px; margin:auto;">
-<a href="index.html" style="color:#a5b4fc">← Back</a> | <a href="banks.html" style="color:#a5b4fc">My Banks</a>
-<h1 style="color:#fff">Withdraw</h1>
-<p style="color:#cbd5e1">Balance: ₦<b id="bal" style="color:#fff">0.00</b></p>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Withdraw</title>
+<style>
+body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
+.card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
+input,select{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box; font-size:15px;}
+button{width:100%; padding:14px; border:none; border-radius:12px; background:#4f46e5; color:white; font-size:16px; margin-top:8px;}
+button:disabled{opacity:.6;}
+.small{width:auto; padding:8px 14px; font-size:13px; background:#0ea5e9;}
+.ben{ background:#f1f5f9; padding:10px; border-radius:12px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+body.dark{background:#0f172a; color:white;}
+body.dark .card{background:#1e293b; color:white;}
+body.dark input,body.dark select{background:#1e293b; color:white; border-color:#334155;}
+body.dark .ben{background:#334155;}
+</style>
+</head>
+<body>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<h2 style="margin:0;">⬇️ Withdraw</h2>
+<button onclick="toggleDark()" id="darkBtn" style="width:auto; background:none; font-size:22px; padding:0; border:none;">🌙</button>
+</div>
+<p style="opacity:0.7;">Main Balance: ₦<b id="bal">0</b></p>
 
-<label style="color:#cbd5e1">Saved Bank</label><br>
-<select id="bankSel" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;"></select>
-
-<label style="color:#cbd5e1">Bank</label><br>
-<select id="bank" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;">
-<option>Access Bank</option><option>GTBank</option><option>First Bank</option><option>UBA</option><option>OPay</option><option>Moniepoint</option><option>Palmpay</option><option>Kuda</option>
+<div class="card">
+<b>Withdraw to Your Bank - REAL VTStack</b>
+<select id="bank">
+  <option value="">Select Bank</option>
+  <option value="100004">OPay</option>
+  <option value="100033">PalmPay</option>
+  <option value="100004">Moniepoint</option>
+  <option value="090267">Kuda</option>
+  <option value="058">GTBank</option>
+  <option value="044">Access Bank</option>
+  <option value="011">First Bank</option>
+  <option value="033">UBA</option>
+  <option value="057">Zenith Bank</option>
+  <option value="214">FCMB</option>
+  <option value="032">Union Bank</option>
+  <option value="070">Fidelity Bank</option>
+  <option value="232">Sterling Bank</option>
 </select>
+<input id="to" placeholder="Your Account Number" inputmode="numeric" maxlength="10">
+<input id="name" placeholder="Your Name on Bank Account">
+<input id="amt" type="number" placeholder="Amount e.g. 5000">
+<button id="wdBtn" onclick="withdraw()">Withdraw Now</button>
+<button onclick="addBank()" style="background:#0ea5e9;">➕ Add Bank / Save Beneficiary</button>
+<p id="msg" style="font-size:13px; text-align:center;"></p>
+</div>
 
-<label style="color:#cbd5e1">Bank Account Number</label><br>
-<input id="acct" placeholder="10-digit account number" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;"><br>
+<div class="card">
+<b>📌 Saved Banks</b>
+<div id="benList"></div>
+</div>
 
-<label style="color:#cbd5e1">Amount (₦)</label><br>
-<input id="amt" type="number" placeholder="e.g. 2000" style="width:100%; padding:14px; border-radius:12px; border:1px solid #333; background:#1e1e2e; color:#fff; margin:8px 0;"><br>
-
-<button onclick="wd()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Withdraw</button>
-<p id="msg"></p>
+<br><a href="index.html">← Back to Home</a>
 
 <script>
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
+
 let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
 if(!u) window.location.href='signup.html';
-document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString('en-NG',{minimumFractionDigits:2});
-let banks = JSON.parse(localStorage.getItem('sterling_banks')||'[]');
-let sel = document.getElementById('bankSel');
-if(banks.length > 0){
-  sel.innerHTML = '<option value="">-- Select Saved Bank --</option>' + banks.map((b,i)=>`<option value="${i}">${b.bank} - ${b.num} - ${b.name}</option>`).join('');
-  sel.onchange = function(){
-    if(this.value !== ''){
-      let b = banks[this.value];
-      document.getElementById('bank').value = b.bank;
-      document.getElementById('acct').value = b.num;
-    }
-  };
-} else {
-  sel.innerHTML = '<option value="">No saved bank - go to My Banks to add</option>';
+document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString();
+
+function getBens(){ return JSON.parse(localStorage.getItem('sterling_bens')||'[]'); }
+function renderBens(){
+  let list = getBens();
+  let el = document.getElementById('benList');
+  if(!list.length){ el.innerHTML = '<p style="opacity:.6; font-size:13px;">No saved bank yet.</p>'; return; }
+  el.innerHTML = list.map((b,i)=>`<div class="ben"><div><b>${b.name||b.account}</b><br>${b.bankName} • ${b.account}</div><button class="small" onclick="useBen(${i})">Use</button></div>`).join('');
 }
-async function wd(){
-  let amt=Number(document.getElementById('amt').value);
-  let acct=document.getElementById('acct').value.trim();
-  let bankName=document.getElementById('bank').value;
-  let msg=document.getElementById('msg');
-  if(!acct || acct.length<10){ msg.style.color='#f87171'; msg.innerText='Enter correct bank account number'; return; }
-  if(!amt || amt<100){ msg.style.color='#f87171'; msg.innerText='Enter at least ₦100'; return; }
-  if(amt > Number(u.balance||0)){ msg.style.color='#f87171'; msg.innerText='Insufficient balance'; return; }
-  msg.style.color='#a5b4fc'; msg.innerText='Processing payout... please wait, do not close';
+function addBank(){
+  let bankCode = document.getElementById('bank').value;
+  let bankName = document.getElementById('bank').options[document.getElementById('bank').selectedIndex]?.text || '';
+  let to = document.getElementById('to').value.trim();
+  let name = document.getElementById('name').value.trim() || to;
+  if(!bankCode) return alert('Select Bank first');
+  if(!to || to.length<10) return alert('Fill correct 10-digit account number');
+  let list = getBens();
+  if(list.find(x=>x.account===to && x.bankCode===bankCode)) return alert('This bank already saved');
+  list.push({bankCode, bankName, account:to, name});
+  localStorage.setItem('sterling_bens', JSON.stringify(list));
+  renderBens();
+  alert('Bank Saved ✅\n'+name+' - '+bankName+' '+to);
+}
+function useBen(i){
+  let b = getBens()[i];
+  document.getElementById('bank').value = b.bankCode;
+  document.getElementById('to').value = b.account;
+  document.getElementById('name').value = b.name;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+renderBens();
+// Auto-fill first saved bank
+if(getBens().length){ let b=getBens()[0]; document.getElementById('bank').value=b.bankCode; document.getElementById('to').value=b.account; document.getElementById('name').value=b.name; }
+
+async function withdraw(){
+  let a = Number(document.getElementById('amt').value);
+  let to = document.getElementById('to').value.trim();
+  let name = document.getElementById('name').value.trim();
+  let bankCode = document.getElementById('bank').value;
+  let bankName = document.getElementById('bank').options[document.getElementById('bank').selectedIndex]?.text || '';
+  if(!bankCode) return alert('Select Bank first');
+  if(!to||to.length<10||!a||a<=0) return alert('Fill correct account + amount');
+  if(a > Number(u.balance||0)) return alert('Insufficient balance');
+  let btn = document.getElementById('wdBtn');
+  btn.disabled = true; btn.innerText = 'Withdrawing via VTStack...';
+  document.getElementById('msg').innerText = 'Waiting for VTStack... Do not close.';
   try{
-    let r = await fetch('/api/payout', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({amount: amt, accountNumber: acct, accountName: u.name||'Sterling User', bankName: bankName, narration: 'Sterling Withdraw'})});
-    let d = await r.json().catch(()=>({}));
-    if(!r.ok) throw new Error(d.error || d.message || 'Payout not yet enabled - BVN under review');
-    u.balance = Number(u.balance||0) - amt;
+    let r = await fetch('/api/payout', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: a, account: to, name: name, bankCode: bankCode, bankName: bankName, narration: 'Sterling Withdraw', fromAcct: '6677147266' }) });
+    let d = await r.json();
+    if(!d.success){
+      btn.disabled = false; btn.innerText = 'Withdraw Now';
+      document.getElementById('msg').innerText = 'VTStack rejected ❌ Money NOT removed: ' + (d.message || 'Payout failed');
+      alert('Withdraw failed ❌\nMoney still dey.\nReason: ' + (d.message || 'Payout failed'));
+      return;
+    }
+    u.balance = Number(u.balance||0) - a;
     localStorage.setItem('sterling_user', JSON.stringify(u));
     let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
-    tx.push({type:'Withdraw to '+bankName+' ('+acct+')', amount:-amt, date:new Date().toLocaleString()});
+    tx.push({type:'Withdraw to '+bankName+' - REAL VTStack', amount:-a, date:new Date().toLocaleString()});
     localStorage.setItem('sterling_txns', JSON.stringify(tx));
-    msg.style.color='#4ade80'; msg.innerText='Withdraw successful!';
-    setTimeout(()=> window.location.href='index.html', 1200);
+    alert('Withdraw Success ✅\n₦'+a.toLocaleString()+' go enter '+bankName+' '+to);
+    window.location.href='index.html';
   }catch(e){
-    msg.style.color='#f87171'; msg.innerText='Failed: '+e.message+' — Balance NOT deducted. Money still safe.';
+    btn.disabled = false; btn.innerText = 'Withdraw Now';
+    document.getElementById('msg').innerText = 'Backend error ❌ Money NOT removed.';
+    alert('Backend error ❌ Money NOT removed. Check /api/payout + Vercel key.');
   }
 }
 </script>
 </body>
-</html>
+  </html>
