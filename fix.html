@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fix Name</title></head>
+<body style="font-family:sans-serif; padding:20px; background:#f2f0ff; text-align:center;">
+<h2>Fix My Name</h2>
+<p>Your name: <b>Chiamaka Gloria Sylvanus</b></p>
+<button onclick="fix()" style="width:100%; padding:14px; background:#5b2ee5; color:white; border:none; border-radius:12px; margin-top:12px;">Fix Now & Go Home</button>
+<script>
+function fix(){
+  let u = JSON.parse(localStorage.getItem('sterling_user')||'{}');
+  u.name = "Chiamaka Gloria Sylvanus";
+  localStorage.setItem('sterling_user', JSON.stringify(u));
+  alert('Fixed ✅ Hello Chiamaka Gloria Sylvanus');
+  window.location.href='index.html';
+}
+</script>
+</body>
+</html>
