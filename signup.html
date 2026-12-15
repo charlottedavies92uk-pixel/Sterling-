@@ -12,6 +12,7 @@
 <label>Password</label><br>
 <input id="pass" type="password" placeholder="Create password" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;"><br>
 <button onclick="signup()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Create Account</button>
+<p style="text-align:center; margin-top:14px;">Already get account? <a href="login.html" style="color:#4f46e5; font-weight:700;">Login</a></p>
 <p id="msg" style="color:red;"></p>
 <script>
 function signup(){
@@ -25,10 +26,14 @@ function signup(){
   else if(acc.startsWith('234')) acc=acc.slice(3);
   else if(acc.startsWith('0')) acc=acc.slice(1);
   acc=acc.replace(/\D/g,'').slice(0,10);
-  let user={name:name, phone:phone, account:acc, balance:0};
+  let user={name:name, phone:phone, account:acc, balance:0, password:pass};
   localStorage.setItem('sterling_user', JSON.stringify(user));
+  // Save same password as PIN so Face Lock / Fingerprint / Settings go use am
+  localStorage.setItem('sterling_pin', pass);
+  localStorage.setItem('sterling_password', pass);
+  sessionStorage.setItem('sterling_unlocked','yes');
   window.location.href='index.html';
 }
 </script>
 </body>
-  </html>
+</html>
