@@ -50,8 +50,8 @@ document.getElementById('fingerSt').innerText = localStorage.getItem('sterling_f
 let isDark = localStorage.getItem('sterling_dark')==='1';
 if(isDark){ document.body.style.background='#121212'; document.body.style.color='white'; }
 function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); location.reload(); }
-function logout(){ sessionStorage.removeItem('sterling_unlocked'); localStorage.removeItem('sterling_user'); window.location.href='signup.html'; }
-function switchAcc(){ if(confirm('Switch account? You go logout and login another account.')){ sessionStorage.removeItem('sterling_unlocked'); localStorage.removeItem('sterling_user'); window.location.href='signup.html'; } }
+function logout(){ sessionStorage.removeItem('sterling_unlocked'); window.location.href='login.html'; }
+function switchAcc(){ if(confirm('Switch account? You go logout and login another account.')){ sessionStorage.removeItem('sterling_unlocked'); window.location.href='login.html'; } }
 </script>
 </body>
 </html>
