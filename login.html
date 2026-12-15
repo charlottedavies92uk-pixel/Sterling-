@@ -12,45 +12,48 @@
 <input id="pass" type="password" placeholder="Your password" style="width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin:8px 0;">
 <button onclick="toggleEye('pass',this)" style="position:absolute;right:10px;top:16px;background:none;border:none;font-size:18px;">👁️</button>
 </div>
-<button onclick="doLogin()" style="width:100%;padding:14px;background:#5b2ee5;color:#fff;border:none;border-radius:12px;margin-top:12px;">Login</button>
+<button onclick="doLogin()" id="btn" style="width:100%;padding:14px;background:#5b2ee5;color:#fff;border:none;border-radius:12px;margin-top:12px;">Login</button>
 <p style="text-align:center;">No account? <a href="signup.html">Create Account</a></p>
-<p style="text-align:center;"><a href="#" onclick="resetOld()">Forgot password? Reset for old account</a></p>
 <p id="err" style="color:red;text-align:center;"></p>
+<script src="supabase.js"></script>
 <script>
 function toggleEye(id,btn){ let el=document.getElementById(id); el.type = el.type==='password'?'text':'password'; btn.innerText = el.type==='password'?'👁️':'🙈'; }
-function doLogin(){
+async function doLogin(){
   let phone=document.getElementById('phone').value.trim();
   let pass=document.getElementById('pass').value;
-  let u=JSON.parse(localStorage.getItem('sterling_user')||'{}');
-  let savedPin=localStorage.getItem('sterling_pin')||localStorage.getItem('sterling_password')||u.password;
-  if(!savedPin){
-    if(!phone || !pass){ document.getElementById('err').innerText="Enter phone + new password"; return; }
-    u.password=pass; u.phone=u.phone||phone;
-    if(!u.name) u.name="Chiamaka Gloria Sylvanus";
-    localStorage.setItem('sterling_user', JSON.stringify(u));
-    localStorage.setItem('sterling_pin', pass);
-    localStorage.setItem('sterling_password', pass);
-    localStorage.setItem('sterling_unlocked','yes');
-    sessionStorage.setItem('sterling_unlocked','yes');
-    window.location.href='index.html'; return;
+  if(!phone || !pass){ document.getElementById('err').innerText="Enter phone + password"; return; }
+  document.getElementById('btn').innerText='Logging in...';
+  // 1. Find user for Supabase by phone
+  let users = await supa("users?phone=eq." + encodeURIComponent(phone));
+  if(!users || users.length===0){
+    // Fallback: try old localStorage account (for your old account)
+    let u=JSON.parse(localStorage.getItem('sterling_user')||'{}');
+    let savedPin=localStorage.getItem('sterling_pin')||u.password;
+    if(u.phone===phone && pass===savedPin){
+      // Migrate old account to Supabase
+      let acc = phone.replace(/\D/g,'').slice(-10);
+      let created = await supa("users","POST",{name:u.name||"Chiamaka Gloria Sylvanus", phone:phone, pin:pass, balance:u.balance||0, virtual_account_number:acc});
+      if(created && created.length>0){
+        localStorage.setItem('sterling_user', JSON.stringify({id:created[0].id, name:created[0].name, phone:phone, account:acc, balance:created[0].balance}));
+      }
+      sessionStorage.setItem('sterling_unlocked','yes');
+      window.location.href='index.html'; return;
+    }
+    document.getElementById('err').innerText="No account for this phone. Go Create Account.";
+    document.getElementById('btn').innerText='Login'; return;
   }
-  if(pass===savedPin || pass===u.password){
-    localStorage.setItem('sterling_unlocked','yes');
-    sessionStorage.setItem('sterling_unlocked','yes');
-    window.location.href='index.html';
-  } else {
-    document.getElementById('err').innerText="Wrong phone or password ❌ - Click Forgot password if na old account";
+  let user = users[0];
+  if(pass !== user.pin){
+    document.getElementById('err').innerText="Wrong phone or password ❌";
+    document.getElementById('btn').innerText='Login'; return;
   }
-}
-function resetOld(){
-  let newPass=prompt("Enter new password for your old account:");
-  if(!newPass) return;
-  let u=JSON.parse(localStorage.getItem('sterling_user')||'{}');
-  u.password=newPass;
-  localStorage.setItem('sterling_user', JSON.stringify(u));
-  localStorage.setItem('sterling_pin', newPass);
-  localStorage.setItem('sterling_password', newPass);
-  alert("Password reset ✅ Now login with new password");
+  // Success - save session, balance from server
+  let acc = user.virtual_account_number || phone.replace(/\D/g,'').slice(-10);
+  localStorage.setItem('sterling_user', JSON.stringify({id:user.id, name:user.name, phone:user.phone, account:acc, balance:Number(user.balance||0)}));
+  localStorage.setItem('sterling_pin', pass);
+  sessionStorage.setItem('sterling_unlocked','yes');
+  localStorage.setItem('sterling_unlocked','yes');
+  window.location.href='index.html';
 }
 </script>
 </body>
