@@ -82,33 +82,32 @@ async function checkDeposit(){
   btn.disabled = true; btn.innerText = 'Checking VTStack...';
   document.getElementById('checkMsg').innerText = 'Asking VTStack if money don enter...';
   try{
-    let r = await fetch('/api/check-deposit?acct='+acct);
+    let lastSeen = Number(localStorage.getItem('sterling_lastSeen')||0);
+    let r = await fetch('/api/check-deposit?acct='+acct+'&lastSeen='+lastSeen);
     let d = await r.json();
     console.log(d);
-    // Backend should return {success:true, newBalance:1234, credited:500} or {success:true, balance:1234}
-    let newBal = d.newBalance ?? d.balance ?? d.data?.balance;
-    if(d.success && newBal !== undefined){
+    if(d.ok && d.newCredit > 0){
       let oldBal = Number(u.balance||0);
-      u.balance = Number(newBal);
+      let newBal = oldBal + Number(d.newCredit);
+      u.balance = newBal;
       localStorage.setItem('sterling_user', JSON.stringify(u));
-      document.getElementById('bal').innerText = Number(newBal).toLocaleString();
-      let diff = Number(newBal)-oldBal;
-      if(diff>0){
-        let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
-        tx.unshift({type:'Add Money - VTStack Deposit', amount:diff, date:new Date().toLocaleString()});
-        localStorage.setItem('sterling_txns', JSON.stringify(tx));
-        alert('✅ Deposit Confirmed!\n+₦'+diff.toLocaleString()+' don enter.\nNew Balance: ₦'+Number(newBal).toLocaleString());
-      } else {
-        alert('No new deposit yet.\nBalance still: ₦'+Number(newBal).toLocaleString()+'\nTransfer first, then click Check again.');
-      }
-      document.getElementById('checkMsg').innerText = 'Checked ✅ Balance: ₦'+Number(newBal).toLocaleString();
+      localStorage.setItem('sterling_lastSeen', String(Date.now()));
+      document.getElementById('bal').innerText = newBal.toLocaleString();
+      let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+      tx.unshift({type:'Add Money - VTStack Deposit', amount:Number(d.newCredit), date:new Date().toLocaleString()});
+      localStorage.setItem('sterling_txns', JSON.stringify(tx));
+      document.getElementById('checkMsg').innerText = 'Checked ✅ +₦'+Number(d.newCredit).toLocaleString();
+      alert('✅ Deposit Confirmed!\n+₦'+Number(d.newCredit).toLocaleString()+' don enter.\nNew Balance: ₦'+newBal.toLocaleString());
+    } else if(d.ok){
+      document.getElementById('checkMsg').innerText = 'No new deposit yet. Balance: ₦'+Number(u.balance||0).toLocaleString();
+      alert('No new deposit yet.\nBalance still: ₦'+Number(u.balance||0).toLocaleString());
     } else {
-      document.getElementById('checkMsg').innerText = 'VTStack say: '+(d.message||'No deposit found yet');
-      alert('No deposit yet.\nReason: '+(d.message||'Check VTStack dashboard'));
+      document.getElementById('checkMsg').innerText = 'VTStack say: '+(d.error||'No key / No endpoint');
+      alert('Check failed: '+(d.error||'No VTStack Key for Vercel'));
     }
   }catch(e){
-    document.getElementById('checkMsg').innerText = 'Backend error ❌ Check /api/check-deposit';
-    alert('Backend error ❌ Money no go update until /api/check-deposit work.');
+    document.getElementById('checkMsg').innerText = 'Backend error ❌';
+    alert('Backend error: '+e.message);
   }
   btn.disabled = false; btn.innerText = '✅ I Don Send Money - Check Deposit';
 }
