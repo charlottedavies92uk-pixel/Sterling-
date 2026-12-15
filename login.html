@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Login - Sterling</title></head>
+<body style="font-family:sans-serif;padding:20px;max-width:450px;margin:auto;background:#f2f0ff;">
+<h1>Sterling</h1>
+<h2>Welcome Back</h2>
+<p>Login with your phone number & password.</p>
+<label>Phone Number</label><br>
+<input id="phone" placeholder="e.g. 08084777885" style="width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin:8px 0;"><br>
+<label>Password / PIN</label><br>
+<input id="pass" type="password" placeholder="Your password" style="width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin:8px 0;"><br>
+<button onclick="doLogin()" style="width:100%;padding:14px;background:#5b2ee5;color:#fff;border:none;border-radius:12px;margin-top:12px;">Login</button>
+<p style="text-align:center;">No account? <a href="signup.html">Create Account</a></p>
+<p id="err" style="color:red;text-align:center;"></p>
+<script>
+function doLogin(){
+  let phone=document.getElementById('phone').value.trim();
+  let pass=document.getElementById('pass').value;
+  let u=JSON.parse(localStorage.getItem('sterling_user')||'{}');
+  let savedPin=localStorage.getItem('sterling_pin')||localStorage.getItem('sterling_password')||u.password;
+  if(pass===savedPin || pass===u.password){
+    sessionStorage.setItem('sterling_unlocked','yes');
+    window.location.href='index.html';
+  } else {
+    document.getElementById('err').innerText="Wrong phone or password ❌";
+  }
+}
+</script>
+</body>
+</html>
