@@ -69,14 +69,14 @@ body.dark .mini{background:#2a2a2a; color:white;}
 <a href="history.html" style="font-size:12px;">See all →</a></div>
 <button onclick="logout()" class="logout">Logout</button>
 <script>
-if(localStorage.getItem('sterling_pin') && sessionStorage.getItem('sterling_unlocked')!=='yes'){ window.location.href='pin-lock.html'; }
+let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
+if(!u){ window.location.href='signup.html'; }
+else if(localStorage.getItem('sterling_unlocked')!=='yes'){ window.location.href='login.html'; }
 let isDark = localStorage.getItem('sterling_dark')!=='0';
 if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
 function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
 function fmt(n){ return Number(n||0).toLocaleString('en-NG',{minimumFractionDigits:2, maximumFractionDigits:2}); }
-let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
-if(!u) window.location.href='signup.html';
-document.getElementById('name').innerText = u.name;
+document.getElementById('name').innerText = u.name || 'Chiamaka Gloria Sylvanus';
 let va = null; try{ va = JSON.parse(localStorage.getItem('my_va')||'null'); }catch(e){}
 let myAcct = va?.acct || u.account || '---';
 document.getElementById('acc').innerText = myAcct;
@@ -122,7 +122,7 @@ async function autoCheck(){
   }catch(e){}
 }
 autoCheck(); setInterval(autoCheck, 15000);
-function logout(){ sessionStorage.removeItem('sterling_unlocked'); window.location.href='login.html'; }
+function logout(){ localStorage.removeItem('sterling_unlocked'); window.location.href='login.html'; }
 </script>
 </body>
   </html>
