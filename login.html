@@ -23,17 +23,19 @@ function doLogin(){
   let pass=document.getElementById('pass').value;
   let u=JSON.parse(localStorage.getItem('sterling_user')||'{}');
   let savedPin=localStorage.getItem('sterling_pin')||localStorage.getItem('sterling_password')||u.password;
-  // OLD ACCOUNT FIX: if no password ever saved, accept any password and save am
   if(!savedPin){
     if(!phone || !pass){ document.getElementById('err').innerText="Enter phone + new password"; return; }
     u.password=pass; u.phone=u.phone||phone;
+    if(!u.name) u.name="Chiamaka Gloria Sylvanus";
     localStorage.setItem('sterling_user', JSON.stringify(u));
     localStorage.setItem('sterling_pin', pass);
     localStorage.setItem('sterling_password', pass);
+    localStorage.setItem('sterling_unlocked','yes');
     sessionStorage.setItem('sterling_unlocked','yes');
     window.location.href='index.html'; return;
   }
   if(pass===savedPin || pass===u.password){
+    localStorage.setItem('sterling_unlocked','yes');
     sessionStorage.setItem('sterling_unlocked','yes');
     window.location.href='index.html';
   } else {
