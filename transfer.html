@@ -4,12 +4,15 @@
 <style>
 body{font-family:sans-serif; padding:16px; max-width:450px; margin:auto; background:#f8fafc; color:#0f172a;}
 .card{background:white; padding:16px; border-radius:16px; margin-top:12px;}
-input{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box;}
+input,select{width:100%; padding:14px; margin:8px 0; border-radius:12px; border:1px solid #ddd; box-sizing:border-box; font-size:15px;}
 button{width:100%; padding:14px; border:none; border-radius:12px; background:#4f46e5; color:white; font-size:16px; margin-top:8px;}
 button:disabled{opacity:.6;}
+.small{width:auto; padding:8px 14px; font-size:13px; background:#0ea5e9;}
+.ben{ background:#f1f5f9; padding:10px; border-radius:12px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
 body.dark{background:#0f172a; color:white;}
 body.dark .card{background:#1e293b; color:white;}
-body.dark input{background:#1e293b; color:white; border-color:#334155;}
+body.dark input,body.dark select{background:#1e293b; color:white; border-color:#334155;}
+body.dark .ben{background:#334155;}
 </style>
 </head>
 <body>
@@ -27,13 +30,38 @@ body.dark input{background:#1e293b; color:white; border-color:#334155;}
 
 <div class="card">
 <b>Send Money - REAL VTStack</b>
-<input id="to" placeholder="Account Number e.g. 8084777885">
+<select id="bank">
+  <option value="">Select Bank</option>
+  <option value="100004">OPay</option>
+  <option value="100033">PalmPay</option>
+  <option value="100004">Moniepoint</option>
+  <option value="090267">Kuda</option>
+  <option value="058">GTBank</option>
+  <option value="044">Access Bank</option>
+  <option value="011">First Bank</option>
+  <option value="033">UBA</option>
+  <option value="057">Zenith Bank</option>
+  <option value="214">FCMB</option>
+  <option value="032">Union Bank</option>
+  <option value="070">Fidelity Bank</option>
+  <option value="232">Sterling Bank</option>
+  <option value="090110">VFD Microfinance</option>
+  <option value="090175">Rubies</option>
+</select>
+<input id="to" placeholder="Account Number e.g. 8084777885" inputmode="numeric" maxlength="10">
 <input id="name" placeholder="Receiver Name (optional)">
 <input id="amt" type="number" placeholder="Amount e.g. 10000">
 <p id="preview" style="font-size:13px; opacity:0.7;"></p>
 <button id="sendBtn" onclick="send()">Send Money</button>
+<button onclick="addBank()" style="background:#0ea5e9;">➕ Add Bank / Save Beneficiary</button>
 <p id="msg" style="font-size:13px; text-align:center;"></p>
 </div>
+
+<div class="card">
+<b>📌 Saved Banks</b>
+<div id="benList"><p style="opacity:.6; font-size:13px;">No saved bank yet. Send once + click Add Bank to save am.</p></div>
+</div>
+
 <br><a href="index.html">← Back to Home</a>
 
 <script>
@@ -56,42 +84,71 @@ document.getElementById('amt').addEventListener('input', function(){
   document.getElementById('preview').innerText = a>0 ? 'Send ₦'+a.toLocaleString()+' + ₦'+auto.toLocaleString()+' auto-save - ₦'+cb.toLocaleString()+' cashback back = Net debit ₦'+(a+auto-cb).toLocaleString() : '';
 });
 
+// --- ADD BANK / SAVED BENEFICIARY ---
+function getBens(){ return JSON.parse(localStorage.getItem('sterling_bens')||'[]'); }
+function renderBens(){
+  let list = getBens();
+  let el = document.getElementById('benList');
+  if(!list.length){ el.innerHTML = '<p style="opacity:.6; font-size:13px;">No saved bank yet.</p>'; return; }
+  el.innerHTML = list.map((b,i)=>`
+    <div class="ben"><div><b>${b.name||b.account}</b><br>${b.bankName} • ${b.account}</div><button class="small" onclick="useBen(${i})">Use</button></div>
+  `).join('');
+}
+function addBank(){
+  let bankCode = document.getElementById('bank').value;
+  let bankName = document.getElementById('bank').options[document.getElementById('bank').selectedIndex]?.text || '';
+  let to = document.getElementById('to').value.trim();
+  let name = document.getElementById('name').value.trim() || to;
+  if(!bankCode) return alert('Select Bank first');
+  if(!to || to.length<10) return alert('Fill correct 10-digit account number');
+  let list = getBens();
+  if(list.find(x=>x.account===to && x.bankCode===bankCode)) return alert('This bank already saved');
+  list.push({bankCode, bankName, account:to, name});
+  localStorage.setItem('sterling_bens', JSON.stringify(list));
+  renderBens();
+  alert('Bank Saved ✅\n'+name+' - '+bankName+' '+to);
+}
+function useBen(i){
+  let b = getBens()[i];
+  document.getElementById('bank').value = b.bankCode;
+  document.getElementById('to').value = b.account;
+  document.getElementById('name').value = b.name;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+renderBens();
+
 async function send(){
   let a = Number(document.getElementById('amt').value);
   let to = document.getElementById('to').value.trim();
   let name = document.getElementById('name').value.trim();
-  if(!to||!a||a<=0) return alert('Fill account number and amount');
+  let bankCode = document.getElementById('bank').value;
+  let bankName = document.getElementById('bank').options[document.getElementById('bank').selectedIndex]?.text || '';
+  if(!bankCode) return alert('Select Bank first');
+  if(!to||to.length<10||!a||a<=0) return alert('Fill correct account number and amount');
 
   let autoSave = Math.round(a*pct/100);
   let cashback = Math.round(a*0.01);
   let totalDebit = a + autoSave;
-
   if(totalDebit > Number(u.balance||0)) return alert('Insufficient. You need ₦'+totalDebit.toLocaleString());
 
   let btn = document.getElementById('sendBtn');
   btn.disabled = true; btn.innerText = 'Sending via VTStack...';
   document.getElementById('msg').innerText = 'Waiting for VTStack to confirm... Do not close.';
-
   try{
-    // REAL: Call backend first - NO debit yet
     let r = await fetch('/api/payout', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ amount: a, account: to, name: name, fromAcct: '6677147266' })
+      body: JSON.stringify({ amount: a, account: to, name: name, bankCode: bankCode, bankName: bankName, fromAcct: '6677147266' })
     });
     let d = await r.json();
-
     if(!d.success){
       btn.disabled = false; btn.innerText = 'Send Money';
       document.getElementById('msg').innerText = 'VTStack rejected ❌ Money NOT removed: ' + (d.message || d.error || 'Payout failed');
       alert('VTStack rejected ❌\nMoney still dey your account.\nReason: ' + (d.message || d.error || 'Payout failed'));
       return;
     }
-
-    // ONLY IF VTStack SUCCESS - then comot for Sterling
     u.balance = Number(u.balance||0) - totalDebit;
     localStorage.setItem('sterling_user', JSON.stringify(u));
-
     if(pct>0 && autoSave>0){
       let tot = Number(localStorage.getItem('sterling_spend_save_total')||0) + autoSave;
       localStorage.setItem('sterling_spend_save_total', tot);
@@ -107,12 +164,10 @@ async function send(){
       localStorage.setItem('sterling_cashback_hist', JSON.stringify(cbH));
     }
     let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
-    tx.push({type:'Transfer to '+(name||to)+' - REAL VTStack', amount:-a, date:new Date().toLocaleString()});
+    tx.push({type:'Transfer to '+(name||to)+' ('+bankName+') - REAL VTStack', amount:-a, date:new Date().toLocaleString()});
     localStorage.setItem('sterling_txns', JSON.stringify(tx));
-
-    alert('Real Transfer Success ✅\nSent ₦'+a.toLocaleString()+' to '+to+'\n💜 Auto-saved ₦'+autoSave.toLocaleString()+'\n🎁 Cashback +₦'+cashback.toLocaleString());
+    alert('Real Transfer Success ✅\nSent ₦'+a.toLocaleString()+' to '+to+' ('+bankName+')\n💜 Auto-saved ₦'+autoSave.toLocaleString()+'\n🎁 Cashback +₦'+cashback.toLocaleString());
     window.location.href='index.html';
-
   }catch(e){
     btn.disabled = false; btn.innerText = 'Send Money';
     document.getElementById('msg').innerText = 'Network / Backend error ❌ Money NOT removed. Try again.';
@@ -121,4 +176,4 @@ async function send(){
 }
 </script>
 </body>
-</html>
+  </html>
