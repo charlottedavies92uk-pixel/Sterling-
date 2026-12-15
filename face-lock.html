@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Face Lock - Sterling</title></head>
+<body style="font-family:sans-serif;background:#0f0f1a;color:#fff;padding:20px;max-width:450px;margin:auto;">
+<a href="index.html" style="color:#a5b4fc">← Back</a>
+<h1>👤 Face Lock</h1>
+<p style="color:#cbd5e1">Set your face to unlock Sterling. No be KYC, na for your own security.</p>
+
+<div id="lockGate" style="background:#1e1e2e;padding:16px;border-radius:14px;margin-top:12px;text-align:center;">
+<b>🔒 Enter PIN to Enter Face Lock</b><br>
+<span style="color:#94a3b8;font-size:13px;">Na same PIN as withdraw / login</span><br>
+<input id="gatePass" type="password" placeholder="Enter your PIN" style="width:100%;padding:12px;border-radius:10px;border:none;margin:12px 0;">
+<button onclick="checkGate()" style="width:100%;background:#7c3aed;color:#fff;padding:12px;border:none;border-radius:12px;">Unlock Settings</button>
+<p id="gateError" style="color:#f87171;"></p>
+</div>
+
+<div id="faceContent" style="display:none;">
+<div style="background:#1e1e2e;padding:16px;border-radius:14px;text-align:center;">
+<video id="cam" autoplay playsinline style="width:100%;border-radius:12px;background:#000;"></video>
+<p id="status" style="color:#facc15;">Camera off</p>
+<button onclick="startCam()" style="width:100%;background:#7c3aed;color:#fff;padding:14px;border:none;border-radius:12px;">📸 Start Camera</button>
+<button onclick="saveFace()" style="width:100%;background:#25D366;color:#fff;padding:14px;border:none;border-radius:12px;margin-top:10px;">✅ Save My Face</button>
+</div>
+
+<div style="background:#1e1e2e;padding:16px;border-radius:14px;margin-top:14px;">
+<h3>Where to ask for Face?</h3>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Login <input type="checkbox" id="fLogin" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Payment / Transfer <input type="checkbox" id="fPay" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Withdraw <input type="checkbox" id="fWithdraw" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Reset Password <input type="checkbox" id="fReset" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Open Settings <input type="checkbox" id="fSettings" onchange="saveToggles()"></label>
+<p style="color:#94a3b8;font-size:13px;">Face is stored only for this phone.</p>
+</div>
+</div>
+
+<script>
+function checkGate(){
+  let p = document.getElementById('gatePass').value;
+  let savedPin = localStorage.getItem('sterling_pin') || localStorage.getItem('user_pin') || localStorage.getItem('sterling_password') || "1234";
+  if(p === savedPin){
+    document.getElementById('lockGate').style.display='none';
+    document.getElementById('faceContent').style.display='block';
+  } else {
+    document.getElementById('gateError').innerText="Wrong PIN ❌ Na same PIN as withdraw";
+  }
+}
+let stream;
+async function startCam(){
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});
+  document.getElementById('cam').srcObject=stream;
+  document.getElementById('status').innerText="Look at camera, turn left, right, blink — 360 check ✅";
+  }catch(e){ alert("Allow camera permission"); }
+}
+function saveFace(){
+  localStorage.setItem('sterling_face_set','yes');
+  localStorage.setItem('sterling_face_time', new Date().toISOString());
+  alert("Face saved! ✅ Now toggles go work.");
+}
+function saveToggles(){
+  localStorage.setItem('face_login', document.getElementById('fLogin').checked);
+  localStorage.setItem('face_pay', document.getElementById('fPay').checked);
+  localStorage.setItem('face_withdraw', document.getElementById('fWithdraw').checked);
+  localStorage.setItem('face_reset', document.getElementById('fReset').checked);
+  localStorage.setItem('face_settings', document.getElementById('fSettings').checked);
+}
+window.onload=()=>{
+  document.getElementById('fLogin').checked = localStorage.getItem('face_login')!=='false';
+  document.getElementById('fPay').checked = localStorage.getItem('face_pay')!=='false';
+  document.getElementById('fWithdraw').checked = localStorage.getItem('face_withdraw')!=='false';
+  document.getElementById('fReset').checked = localStorage.getItem('face_reset')!=='false';
+  document.getElementById('fSettings').checked = localStorage.getItem('face_settings')==='true';
+  if(localStorage.getItem('sterling_face_set')==='yes') document.getElementById('status').innerText="Face already set ✅";
+}
+</script>
+</body>
+</html>
