@@ -68,6 +68,7 @@ body.dark .mini{background:#2a2a2a; color:white;}
 <div id="txns" style="font-size:13px; margin-top:8px;"></div>
 <a href="history.html" style="font-size:12px;">See all →</a></div>
 <button onclick="logout()" class="logout">Logout</button>
+<script src="supabase.js"></script>
 <script>
 let u = JSON.parse(localStorage.getItem('sterling_user')||'null');
 if(!u){ window.location.href='signup.html'; }
@@ -90,24 +91,59 @@ function renderHist(){ document.getElementById('txns').innerHTML = tx.length ? t
 function toggleBal(){ hideBal=!hideBal; localStorage.setItem('sterling_hide_bal', hideBal?'1':'0'); renderBal(); }
 function toggleHist(){ hideHist=!hideHist; localStorage.setItem('sterling_hide_hist', hideHist?'1':'0'); renderHist(); }
 renderBal(); renderHist();
-function creditWallet(amount, type){
+
+// --- Sync balance from Supabase (REAL) ---
+async function syncFromServer(){
+  if(!u.id) return;
+  try{
+    let rows = await supa("users?id=eq." + u.id + "&select=id,name,phone,balance");
+    if(rows && rows.length>0){
+      let srvBal = Number(rows[0].balance||0);
+      if(srvBal !== Number(u.balance||0)){
+        u.balance = srvBal;
+        localStorage.setItem('sterling_user', JSON.stringify(u));
+        realBal = fmt(srvBal); renderBal();
+      }
+      // Load server transactions
+      let tr = await supa("transactions?user_id=eq." + u.id + "&order=created_at.desc&limit=5");
+      if(tr && tr.length>0){
+        tx = tr.map(t=>({type:t.description||t.type, amount:Number(t.amount||0), date:new Date(t.created_at).toLocaleString()}));
+        renderHist();
+      }
+    }
+  }catch(e){}
+}
+syncFromServer();
+
+async function saveBalanceToServer(newBal, type, amount){
+  if(!u.id) return;
+  try{
+    await supa("users?id=eq." + u.id, "PATCH", {balance:newBal});
+    await supa("transactions","POST",{user_id:u.id, phone:u.phone, type:type, amount:amount, description:type});
+  }catch(e){}
+}
+async function creditWallet(amount, type){
   let user = JSON.parse(localStorage.getItem('sterling_user')||'{}');
   user.balance = Number(user.balance||0) + amount;
   localStorage.setItem('sterling_user', JSON.stringify(user));
+  u = user;
   let allTx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
   allTx.push({ type: type || 'Received via PalmPay', amount: amount, date: new Date().toLocaleString() });
   localStorage.setItem('sterling_txns', JSON.stringify(allTx));
   realBal = fmt(user.balance); tx = allTx.slice(-5).reverse(); renderBal(); renderHist();
+  await saveBalanceToServer(user.balance, type||'Received via PalmPay', amount);
 }
-function debitWallet(amount, type){
+async function debitWallet(amount, type){
   let user = JSON.parse(localStorage.getItem('sterling_user')||'{}');
   user.balance = Number(user.balance||0) - amount;
   if(user.balance < 0) user.balance = 0;
   localStorage.setItem('sterling_user', JSON.stringify(user));
+  u = user;
   let allTx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
   allTx.push({ type: type || 'Sent via PalmPay', amount: -amount, date: new Date().toLocaleString() });
   localStorage.setItem('sterling_txns', JSON.stringify(allTx));
   realBal = fmt(user.balance); tx = allTx.slice(-5).reverse(); renderBal(); renderHist();
+  await saveBalanceToServer(user.balance, type||'Sent via PalmPay', -amount);
 }
 let lastCheck = Number(localStorage.getItem('sterling_last_check') || Date.now());
 async function autoCheck(){
@@ -116,8 +152,8 @@ async function autoCheck(){
     const vtKey = localStorage.getItem('vtstack_key') || '';
     const r = await fetch(`/api/check-deposit?acct=${myAcct}&lastSeen=${lastCheck}`, { headers:{ 'x-admin-key': vtKey } });
     const d = await r.json();
-    if(d.newCredit > 0) creditWallet(d.newCredit, 'Received via PalmPay - Auto');
-    if(d.newDebit > 0) debitWallet(d.newDebit, 'Sent via PalmPay - Auto');
+    if(d.newCredit > 0) await creditWallet(d.newCredit, 'Received via PalmPay - Auto');
+    if(d.newDebit > 0) await debitWallet(d.newDebit, 'Sent via PalmPay - Auto');
     lastCheck = Date.now(); localStorage.setItem('sterling_last_check', String(lastCheck));
   }catch(e){}
 }
