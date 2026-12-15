@@ -8,7 +8,7 @@
 <select id="network" onchange="loadPlans()"><option value="MTN">MTN</option><option value="AIRTEL">AIRTEL</option><option value="GLO">GLO</option><option value="9MOBILE">9MOBILE</option></select>
 <input id="phone" placeholder="Phone e.g. 080..." inputmode="numeric" maxlength="11">
 <select id="plan"></select>
-<p>Your Price: ₦<b id="price">0</b> | Mele Cost: ₦<b id="cost">0</b> | Profit: ₦<b id="profit">0</b></p>
+<p>Price: ₦<b id="price">0</b></p>
 <button id="btn" onclick="buy()">Buy Data</button><p id="msg" style="font-size:13px;text-align:center;"></p>
 </div><br><a href="index.html">← Back</a>
 <script>
@@ -89,14 +89,14 @@ let PLANS=[
 {id:635,network:"9MOBILE",name:"5GB",validity:"30 Days",price:2480,sizeGB:5,days:30},
 {id:636,network:"9MOBILE",name:"10GB",validity:"30 Days",price:4850,sizeGB:10,days:30}
 ];
-function sellPrice(p){ let profit = (p.sizeGB*400) + (p.days*3); let sell = Math.ceil((p.price+profit)/50)*50; return {sell, profit: sell-p.price}; }
+function sellPrice(p){ let raw = (p.sizeGB*400) + (p.days*3); let profit = Math.min(raw, 3000); let sell = Math.ceil((p.price+profit)/50)*50; return {sell, profit: sell-p.price}; }
 let isDark=localStorage.getItem('sterling_dark')==='1'; if(isDark){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️';}
 function toggleDark(){isDark=!isDark;localStorage.setItem('sterling_dark',isDark?'1':'0');document.body.classList.toggle('dark',isDark);document.getElementById('darkBtn').innerText=isDark?'☀️':'🌙';}
 let u=JSON.parse(localStorage.getItem('sterling_user')||'null'); if(!u) location.href='signup.html';
 document.getElementById('bal').innerText=Number(u.balance||0).toLocaleString();
-let cur=null, curSell=0, curProfit=0;
+let cur=null, curSell=0;
 function loadPlans(){let n=document.getElementById('network').value; let list=PLANS.filter(p=>p.network===n); let sel=document.getElementById('plan'); sel.innerHTML=list.map(p=>{let s=sellPrice(p); return `<option value="${p.id}">${p.name} - ${p.validity} - ₦${s.sell.toLocaleString()}</option>`}).join(''); onPlan();}
-function onPlan(){let id=Number(document.getElementById('plan').value); cur=PLANS.find(p=>p.id===id); if(cur){let s=sellPrice(cur); curSell=s.sell; curProfit=s.profit; document.getElementById('price').innerText=curSell.toLocaleString(); document.getElementById('cost').innerText=cur.price.toLocaleString(); document.getElementById('profit').innerText=curProfit.toLocaleString();}}
+function onPlan(){let id=Number(document.getElementById('plan').value); cur=PLANS.find(p=>p.id===id); if(cur){let s=sellPrice(cur); curSell=s.sell; document.getElementById('price').innerText=curSell.toLocaleString();}}
 document.getElementById('plan').onchange=onPlan; loadPlans();
 async function buy(){
   let phone=document.getElementById('phone').value.trim(), network=document.getElementById('network').value;
@@ -108,8 +108,8 @@ async function buy(){
     let d=await r.json();
     if(!d.success){ btn.disabled=false; btn.innerText='Buy Data'; document.getElementById('msg').innerText='Mele rejected ❌ Money NOT removed: '+(d.message||'Failed'); alert('Mele rejected ❌\nMoney still dey.\n'+(d.message||'Failed')); return; }
     u.balance=Number(u.balance||0)-curSell; localStorage.setItem('sterling_user',JSON.stringify(u));
-    let tx=JSON.parse(localStorage.getItem('sterling_txns')||'[]'); tx.unshift({type:'Data '+network+' '+cur.name+' to '+phone+' - Profit ₦'+curProfit,amount:-curSell,date:new Date().toLocaleString()}); localStorage.setItem('sterling_txns',JSON.stringify(tx));
-    alert('Data Success ✅\n'+cur.name+' to '+phone+'\nYou pay ₦'+curSell.toLocaleString()+' | Profit ₦'+curProfit); location.href='index.html';
+    let tx=JSON.parse(localStorage.getItem('sterling_txns')||'[]'); tx.unshift({type:'Data '+network+' '+cur.name+' to '+phone,amount:-curSell,date:new Date().toLocaleString()}); localStorage.setItem('sterling_txns',JSON.stringify(tx));
+    alert('Data Success ✅\n'+cur.name+' to '+phone+'\nYou pay ₦'+curSell.toLocaleString()); location.href='index.html';
   }catch(e){ btn.disabled=false; btn.innerText='Buy Data'; alert('Backend error ❌ Money NOT removed.'); }
 }
 </script></body></html>
