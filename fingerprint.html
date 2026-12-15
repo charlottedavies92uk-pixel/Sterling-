@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fingerprint - Sterling</title></head>
+<body style="font-family:sans-serif;background:#0f0f1a;color:#fff;padding:20px;max-width:450px;margin:auto;">
+<a href="settings.html" style="color:#a5b4fc">← Back to Settings</a>
+<h1>👆 Fingerprint Lock</h1>
+<p style="color:#cbd5e1">Use your phone fingerprint to unlock Sterling. Fast & secure.</p>
+
+<div id="lockGate" style="background:#1e1e2e;padding:16px;border-radius:14px;text-align:center;">
+<b>🔒 Enter PIN to Enter</b><br>
+<span style="color:#94a3b8;font-size:13px;">Na same PIN as withdraw</span><br>
+<input id="gatePass" type="password" placeholder="Enter your PIN" style="width:100%;padding:12px;border-radius:10px;border:none;margin:12px 0;">
+<button onclick="checkGate()" style="width:100%;background:#7c3aed;color:#fff;padding:12px;border:none;border-radius:12px;">Unlock Settings</button>
+<p id="gateError" style="color:#f87171;"></p>
+</div>
+
+<div id="fingerContent" style="display:none;">
+<div style="background:#1e1e2e;padding:20px;border-radius:14px;text-align:center;">
+<div style="font-size:60px;">👆</div>
+<p id="fingerStatus" style="color:#facc15;">Fingerprint not set</p>
+<button onclick="setupFinger()" style="width:100%;background:#25D366;color:#fff;padding:14px;border:none;border-radius:12px;">Set Up Fingerprint</button>
+<button onclick="testFinger()" style="width:100%;background:#7c3aed;color:#fff;padding:14px;border:none;border-radius:12px;margin-top:10px;">Test Fingerprint</button>
+</div>
+
+<div style="background:#1e1e2e;padding:16px;border-radius:14px;margin-top:14px;">
+<h3>Where to ask for Fingerprint?</h3>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Login <input type="checkbox" id="fpLogin" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Payment / Transfer <input type="checkbox" id="fpPay" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Withdraw <input type="checkbox" id="fpWithdraw" checked onchange="saveToggles()"></label>
+<label style="display:flex;justify-content:space-between;margin:12px 0;">Reset Password <input type="checkbox" id="fpReset" checked onchange="saveToggles()"></label>
+</div>
+</div>
+
+<script>
+function checkGate(){
+  let p=document.getElementById('gatePass').value;
+  let saved=localStorage.getItem('sterling_pin')||localStorage.getItem('user_pin')||"1234";
+  if(p===saved){ document.getElementById('lockGate').style.display='none'; document.getElementById('fingerContent').style.display='block'; }
+  else document.getElementById('gateError').innerText="Wrong PIN ❌";
+}
+async function setupFinger(){
+  if(!window.PublicKeyCredential){ alert("This phone/browser no support fingerprint. Use Face Lock instead."); return; }
+  try{
+    // Use WebAuthn - phone go ask fingerprint
+    const cred = await navigator.credentials.create({publicKey:{challenge:new Uint8Array(32), rp:{name:"Sterling"}, user:{id:new Uint8Array(16), name:"sterling", displayName:"Sterling User"}, pubKeyCredParams:[{alg:-7,type:"public-key"}], authenticatorSelection:{authenticatorAttachment:"platform", userVerification:"required"}, timeout:60000, attestation:"none"}});
+    localStorage.setItem('sterling_finger_set','yes');
+    document.getElementById('fingerStatus').innerText="Fingerprint set ✅";
+    alert("Fingerprint saved! ✅");
+  }catch(e){ alert("Fingerprint cancelled or not supported. Try again."); }
+}
+async function testFinger(){
+  if(localStorage.getItem('sterling_finger_set')!=='yes'){ alert("Set fingerprint first"); return; }
+  try{
+    await navigator.credentials.get({publicKey:{challenge:new Uint8Array(32), timeout:60000, userVerification:"required"}});
+    alert("Fingerprint matched ✅ Welcome back!");
+  }catch(e){ alert("Fingerprint failed ❌"); }
+}
+function saveToggles(){
+  localStorage.setItem('fp_login', document.getElementById('fpLogin').checked);
+  localStorage.setItem('fp_pay', document.getElementById('fpPay').checked);
+  localStorage.setItem('fp_withdraw', document.getElementById('fpWithdraw').checked);
+  localStorage.setItem('fp_reset', document.getElementById('fpReset').checked);
+}
+window.onload=()=>{
+  if(localStorage.getItem('sterling_finger_set')==='yes') document.getElementById('fingerStatus').innerText="Fingerprint set ✅";
+  document.getElementById('fpLogin').checked = localStorage.getItem('fp_login')!=='false';
+  document.getElementById('fpPay').checked = localStorage.getItem('fp_pay')!=='false';
+  document.getElementById('fpWithdraw').checked = localStorage.getItem('fp_withdraw')!=='false';
+  document.getElementById('fpReset').checked = localStorage.getItem('fp_reset')!=='false';
+}
+</script>
+</body>
+  </html>
