@@ -9,7 +9,8 @@
 <a href="airtime.html" class="bill"><span>📱</span> Airtime <span style="margin-left:auto;">→</span></a>
 <a href="buy-data.html" class="bill"><span>📶</span> Data Bundle <span style="margin-left:auto;">→</span></a>
 <a href="cable.html" class="bill"><span>📺</span> DSTV / GOTV / Startimes <span style="margin-left:auto;">→</span></a>
-<p style="font-size:12px;opacity:.6;text-align:center;">Cable TV dey come next step</p>
+<a href="exam.html" class="bill"><span>🎓</span> Exam Pins - WAEC / JAMB / NECO <span style="margin-left:auto;">→</span></a>
+<p style="font-size:12px;opacity:.6;text-align:center;">Water Bill - Leave am for later</p>
 </div>
 <div class="card" style="margin-top:12px;"><b>🧾 Bills History</b><div id="hist" style="font-size:13px;margin-top:8px;"></div></div>
 <br><a href="index.html">← Back to Home</a>
@@ -18,6 +19,6 @@ let isDark=localStorage.getItem('sterling_dark')==='1'; if(isDark){document.body
 function toggleDark(){isDark=!isDark;localStorage.setItem('sterling_dark',isDark?'1':'0');document.body.classList.toggle('dark',isDark);document.getElementById('darkBtn').innerText=isDark?'☀️':'🌙';}
 let u=JSON.parse(localStorage.getItem('sterling_user')||'null'); if(!u) location.href='signup.html';
 document.getElementById('bal').innerText=Number(u.balance||0).toLocaleString();
-let tx=JSON.parse(localStorage.getItem('sterling_txns')||'[]').filter(t=>t.type.includes('Electricity')||t.type.includes('Airtime')||t.type.includes('DSTV')||t.type.includes('GOTV'));
+let tx=JSON.parse(localStorage.getItem('sterling_txns')||'[]').filter(t=>t.type.includes('Electricity')||t.type.includes('Airtime')||t.type.includes('DSTV')||t.type.includes('GOTV')||t.type.includes('WAEC')||t.type.includes('JAMB')||t.type.includes('NECO'));
 document.getElementById('hist').innerHTML=tx.length?tx.slice(0,10).map(t=>'<p>• '+t.type+' - ₦'+Number(t.amount).toLocaleString()+' <small>('+t.date+')</small></p>').join(''):'<p>No bills paid yet</p>';
 </script></body></html>
