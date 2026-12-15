@@ -1,31 +1,25 @@
-// Sterling - Buy Airtime via MELE
-export default async function handler(req, res) {
+// api/data.js - REAL Mele with real Plan ID
+module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-
-  try {
-    const { phone, amount, network } = req.body || {};
-    if (!phone || !amount) return res.status(400).json({ error: 'phone and amount required' });
-
-    const token = process.env.MELE_API_KEY || process.env.MELE_SECRET_KEY || process.env.MELE_KEY;
-    if (!token) return res.status(500).json({ error: 'MELE key not set in Vercel Env Vars' });
-
-    const netMap = { MTN: 1, AIRTEL: 2, GLO: 3, '9MOBILE': 4 };
-    const networkId = netMap[String(network||'MTN').toUpperCase()] || 1;
-    const reference = 'STL' + Date.now() + Math.floor(Math.random()*1000);
-
-    const r = await fetch('https://api.meledata.ng/api/v1/developer/airtime', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ network: networkId, phone, amount: Number(amount), reference })
+  if(req.method !== 'POST') return res.status(405).json({success:false, message:'Method not allowed'});
+  try{
+    let body = req.body;
+    if(typeof body === 'string'){ try{ body = JSON.parse(body); }catch(e){} }
+    let { phone, network, planId } = body || {};
+    if(!phone || !network || !planId) return res.status(400).json({success:false, message:'Fill phone + network + plan'});
+    let key = process.env.MELE_KEY;
+    if(!key) return res.status(500).json({success:false, message:'MELE_KEY never set for Vercel'});
+    let r = await fetch('https://api.meledata.ng/api/v1/developer/data', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+      body: JSON.stringify({ phone: String(phone), network: String(network).toLowerCase(), plan_id: Number(planId), planId: Number(planId) })
     });
-    const d = await r.json().catch(()=>({}));
-    if (!r.ok) return res.status(r.status).json({ error: d.message || d.error || 'MELE failed', raw: d });
-    return res.status(200).json({ ok: true, reference, mele: d });
-  } catch (e) {
-    return res.status(500).json({ error: e.message });
-  }
-      }
+    let d = await r.json().catch(()=>({}));
+    console.log('Mele data:', d);
+    if(r.ok && (d.success===true || d.status==='success')){
+      return res.status(200).json({success:true, data:[STRIPPED]
+    } else {
+      return res.status(400).json({success:false, message: d.message || d.error || 'Mele rejected data. Check plan_id + wallet.', data:[STRIPPED]
+    }
+  }catch(e){ return res.status(500).json({success:false, message:e.message}); }
+};
