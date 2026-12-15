@@ -14,27 +14,34 @@
 <input id="pass" type="password" placeholder="Create password" style="width:100%; padding:14px; border-radius:12px; border:1px solid #ddd; margin:8px 0;">
 <button onclick="toggleEye('pass',this)" style="position:absolute;right:10px;top:16px;background:none;border:none;font-size:18px;">👁️</button>
 </div>
-<button onclick="signup()" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Create Account</button>
+<button onclick="signup()" id="btn" style="width:100%; background:#4f46e5; color:white; padding:16px; border:none; border-radius:14px; font-size:16px; margin-top:12px;">Create Account</button>
 <p style="text-align:center; margin-top:14px;">Already get account? <a href="login.html" style="color:#4f46e5; font-weight:700;">Login</a></p>
 <p id="msg" style="color:red;"></p>
+<script src="supabase.js"></script>
 <script>
 function toggleEye(id,btn){ let el=document.getElementById(id); el.type = el.type==='password'?'text':'password'; btn.innerText = el.type==='password'?'👁️':'🙈'; }
-function signup(){
+async function signup(){
   let name=document.getElementById('name').value.trim();
   let phone=document.getElementById('phone').value.trim().replace(/\s/g,'');
   let pass=document.getElementById('pass').value;
   if(!name || !phone || !pass){ document.getElementById('msg').innerText='Fill all fields'; return; }
   if(phone.length<10){ document.getElementById('msg').innerText='Enter correct phone number'; return; }
+  document.getElementById('btn').innerText='Creating...';
   let acc=phone;
   if(acc.startsWith('+234')) acc=acc.slice(4);
   else if(acc.startsWith('234')) acc=acc.slice(3);
   else if(acc.startsWith('0')) acc=acc.slice(1);
   acc=acc.replace(/\D/g,'').slice(0,10);
-  let old = JSON.parse(localStorage.getItem('sterling_user')||'{}');
-  let user={name:name, phone:phone, account:acc, balance: old.balance||0, password:pass};
-  localStorage.setItem('sterling_user', JSON.stringify(user));
+  // Check if phone don exist for Supabase
+  let existing = await supa("users?phone=eq." + encodeURIComponent(phone));
+  if(existing && existing.length>0){ document.getElementById('msg').innerText='This phone don already get account. Go Login.'; document.getElementById('btn').innerText='Create Account'; return; }
+  // Create for Supabase
+  let created = await supa("users", "POST", {name:name, phone:phone, pin:pass, balance:0, virtual_account_number:acc});
+  if(!created || created.length===0){ document.getElementById('msg').innerText='Error creating account. Try again.'; document.getElementById('btn').innerText='Create Account'; return; }
+  let user = created[0];
+  // Save session for phone (for fast login)
+  localStorage.setItem('sterling_user', JSON.stringify({id:user.id, name:user.name, phone:user.phone, account:acc, balance:user.balance}));
   localStorage.setItem('sterling_pin', pass);
-  localStorage.setItem('sterling_password', pass);
   sessionStorage.setItem('sterling_unlocked','yes');
   window.location.href='index.html';
 }
