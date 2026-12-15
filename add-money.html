@@ -6,9 +6,7 @@
 <title>Add Money - Sterling</title>
 <style>
 :root{ --bg:#f6f6f6; --card:#fff; --text:#000; --muted:#666; --border:#ddd; --input-bg:#fff; }
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#0f0f0f; --card:#1c1c1e; --text:#fff; --muted:#aaa; --border:#333; --input-bg:#2c2c2e; }
-}
+body.dark{ --bg:#0f172a; --card:#1e293b; --text:#fff; --muted:#aaa; --border:#334155; --input-bg:#1e293b; }
 *{box-sizing:border-box}
 body{font-family:system-ui;background:var(--bg);color:var(--text);margin:0;padding:16px}
 .card{max-width:600px;margin:0 auto;background:var(--card);padding:20px;border-radius:16px;border:1px solid var(--border)}
@@ -19,92 +17,122 @@ input{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;
 .btn{width:100%;padding:14px;border:0;border-radius:10px;margin-top:12px;font-weight:700;cursor:pointer;font-size:16px}
 .orange{background:#f97316;color:#fff}
 .black{background:#000;color:#fff}
-@media (prefers-color-scheme: dark){ .black{background:#fff;color:#000} }
+body.dark .black{background:#fff;color:#000}
+.green{background:#16a34a;color:#fff}
+.blue{background:#0ea5e9;color:#fff}
 .success{background:#f0fdf4;padding:14px;border-radius:10px}
-@media (prefers-color-scheme: dark){ .success{background:#0a2e1a} }
+body.dark .success{background:#0a2e1a}
 .copy{padding:10px 16px;background:#f97316;color:#fff;border:0;border-radius:8px;margin-top:8px;cursor:pointer}
 pre{font-size:11px;white-space:pre-wrap;opacity:.8;background:rgba(0,0,0,.05);padding:10px;border-radius:8px}
 </style>
 </head>
 <body>
 <div class="card">
-<a href="index.html">← Back Home</a>
+<div style="display:flex;justify-content:space-between;align-items:center;"><a href="index.html">← Back Home</a><button onclick="toggleDark()" id="darkBtn" style="background:none;border:none;font-size:22px;cursor:pointer;">🌙</button></div>
 <h1>Add Money</h1>
-<p>Generate your own PalmPay virtual account. Transfer to am, money go enter your Sterling wallet.</p>
+<p>Transfer to your PalmPay VA, money go enter your Sterling wallet after VTStack confirm.</p>
+<p>Current Balance: ₦<b id="bal">0</b></p>
+
+<div style="background:#ede9fe;padding:12px;border-radius:12px;">
+<b>Your Saved Account:</b>
+<p id="savedText">Loading...</p>
+<button class="btn blue" onclick="copySaved()">Copy Account Number</button>
+<button class="btn green" id="checkBtn" onclick="checkDeposit()">✅ I Don Send Money - Check Deposit</button>
+<p id="checkMsg" style="font-size:13px;text-align:center;"></p>
+</div>
+
+<div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
+<b>Need New Account? (Only if you never get one)</b>
+<p style="font-size:12px">⚠️ BVN go only go to VTStack backend, no go save for phone. If you already get 6677147266, no generate new one.</p>
 <label>Full Legal Name</label>
-<input id="vaName" placeholder="e.g. John Doe" autocomplete="name">
+<input id="vaName" placeholder="e.g. John Doe">
 <label>Email</label>
-<input id="vaEmail" placeholder="you@email.com" autocomplete="email">
-<label>BVN Only - 11 digits</label>
+<input id="vaEmail" placeholder="you@email.com">
+<label>BVN - 11 digits (only for new account)</label>
 <input id="vaBvn" placeholder="11 digits BVN only" maxlength="11" inputmode="numeric" autocomplete="off">
-<p style="font-size:12px">Must be real BVN matching your name. NIN no go work for PalmPay. Get BVN by dialing *565*0#</p>
 <button class="btn orange" onclick="generateVA()">Generate My Account</button>
 <div id="vaResult" style="margin-top:14px"></div>
-<div id="savedBox" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
-  <b>Your Saved Account:</b>
-  <p id="savedText"></p>
-  <button class="btn black" onclick="copySaved()">Copy Account Number</button>
 </div>
 </div>
 <script>
+let isDark = localStorage.getItem('sterling_dark')==='1';
+if(isDark){ document.body.classList.add('dark'); document.getElementById('darkBtn').innerText='☀️'; }
+function toggleDark(){ isDark=!isDark; localStorage.setItem('sterling_dark', isDark?'1':'0'); document.body.classList.toggle('dark', isDark); document.getElementById('darkBtn').innerText = isDark?'☀️':'🌙'; }
+
+let u = JSON.parse(localStorage.getItem('sterling_user')||'{}');
+document.getElementById('bal').innerText = Number(u.balance||0).toLocaleString();
+
 function loadSaved(){
-  const s = localStorage.getItem('my_va');
-  if(s){
-    const j = JSON.parse(s);
-    document.getElementById('savedBox').style.display='block';
-    document.getElementById('savedText').innerHTML = `Bank: ${j.bank}<br>Account: <b>${j.acct}</b><br>Name: ${j.name}`;
-  }
+  let s = localStorage.getItem('my_va');
+  let acct = u.account || '6677147266';
+  let bank = 'PalmPay';
+  let name = u.name || u.fullName || '';
+  if(s){ try{ let j=JSON.parse(s); acct=j.acct||acct; bank=j.bank||bank; name=j.name||name; }catch(e){} }
+  document.getElementById('savedText').innerHTML = `Bank: ${bank}<br>Account: <b style="font-size:22px">${acct}</b><br>Name: ${name}`;
+  return acct;
 }
 function copySaved(){
-  const j = JSON.parse(localStorage.getItem('my_va'));
-  navigator.clipboard.writeText(j.acct);
-  alert('Copied! '+j.acct);
+  let acct = loadSaved();
+  navigator.clipboard.writeText(acct);
+  alert('Copied! '+acct);
+}
+async function checkDeposit(){
+  let acct = loadSaved();
+  let btn = document.getElementById('checkBtn');
+  btn.disabled = true; btn.innerText = 'Checking VTStack...';
+  document.getElementById('checkMsg').innerText = 'Asking VTStack if money don enter...';
+  try{
+    let r = await fetch('/api/check-deposit?acct='+acct);
+    let d = await r.json();
+    console.log(d);
+    // Backend should return {success:true, newBalance:1234, credited:500} or {success:true, balance:1234}
+    let newBal = d.newBalance ?? d.balance ?? d.data?.balance;
+    if(d.success && newBal !== undefined){
+      let oldBal = Number(u.balance||0);
+      u.balance = Number(newBal);
+      localStorage.setItem('sterling_user', JSON.stringify(u));
+      document.getElementById('bal').innerText = Number(newBal).toLocaleString();
+      let diff = Number(newBal)-oldBal;
+      if(diff>0){
+        let tx = JSON.parse(localStorage.getItem('sterling_txns')||'[]');
+        tx.unshift({type:'Add Money - VTStack Deposit', amount:diff, date:new Date().toLocaleString()});
+        localStorage.setItem('sterling_txns', JSON.stringify(tx));
+        alert('✅ Deposit Confirmed!\n+₦'+diff.toLocaleString()+' don enter.\nNew Balance: ₦'+Number(newBal).toLocaleString());
+      } else {
+        alert('No new deposit yet.\nBalance still: ₦'+Number(newBal).toLocaleString()+'\nTransfer first, then click Check again.');
+      }
+      document.getElementById('checkMsg').innerText = 'Checked ✅ Balance: ₦'+Number(newBal).toLocaleString();
+    } else {
+      document.getElementById('checkMsg').innerText = 'VTStack say: '+(d.message||'No deposit found yet');
+      alert('No deposit yet.\nReason: '+(d.message||'Check VTStack dashboard'));
+    }
+  }catch(e){
+    document.getElementById('checkMsg').innerText = 'Backend error ❌ Check /api/check-deposit';
+    alert('Backend error ❌ Money no go update until /api/check-deposit work.');
+  }
+  btn.disabled = false; btn.innerText = '✅ I Don Send Money - Check Deposit';
 }
 async function generateVA(){
   const name = document.getElementById('vaName').value.trim();
   const email = document.getElementById('vaEmail').value.trim();
   const bvn = document.getElementById('vaBvn').value.trim();
-  const key = localStorage.getItem('vtstack_key');
   if(!name || !email || bvn.length !== 11) return alert('Fill name, email + 11-digit BVN');
-  if(!key) return alert('Admin never set VTStack Key yet - go admin-vtstack.html');
+  if(!confirm('You already get account 6677147266? If yes, cancel. Only continue if you need NEW account.')) return;
   document.getElementById('vaResult').innerHTML = 'Creating your aza... wait...';
   try{
-    const res = await fetch('/api/create-account', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'x-admin-key': key },
-      body: JSON.stringify({ fullName:name, email:email, bvn:bvn })
-    });
+    const res = await fetch('/api/create-account', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ fullName:name, email:email, bvn:bvn }) });
     const data = await res.json();
-    console.log(data);
-    const acct = data?.data?.accountNumber || data?.accountNumber || data?.data?.account_number || data?.data?.accountNo || data?.data?.nuban || '';
+    const acct = data?.data?.accountNumber || data?.accountNumber || data?.data?.account_number || '';
     const bank = data?.data?.bankName || data?.bankName || 'PalmPay';
-    if(!acct){
-      document.getElementById('vaResult').innerHTML = `<p><b>VTStack say:</b></p><pre>${JSON.stringify(data,null,2)}</pre>`;
-      return;
-    }
-    document.getElementById('vaResult').innerHTML = `
-      <div class="success">
-        <b>✅ Your Account Ready!</b><br>
-        Bank: ${bank}<br>
-        Account Number: <b style="font-size:24px">${acct}</b><br>
-        Name: ${name}<br>
-        <button class="copy" onclick="navigator.clipboard.writeText('${acct}');alert('Copied!')">Copy Account Number</button>
-        <p style="font-size:12px">Transfer any amount to this aza, money go show for your wallet after you confirm for Home.</p>
-      </div>
-    `;
+    if(!acct){ document.getElementById('vaResult').innerHTML = `<p><b>VTStack say:</b></p><pre>${JSON.stringify(data,null,2)}</pre>`; return; }
+    document.getElementById('vaResult').innerHTML = `<div class="success"><b>✅ Your Account Ready!</b><br>Bank: ${bank}<br>Account: <b style="font-size:24px">${acct}</b><br>Name: ${name}<br><button class="copy" onclick="navigator.clipboard.writeText('${acct}');alert('Copied!')">Copy</button></div>`;
     localStorage.setItem('my_va', JSON.stringify({acct,bank,name}));
-    // FIX: Also save to sterling_user so Home Acc go show am
-    try{
-      let u = JSON.parse(localStorage.getItem('sterling_user')||'{}');
-      u.account = acct;
-      localStorage.setItem('sterling_user', JSON.stringify(u));
-    }catch(e){}
+    u.account = acct; localStorage.setItem('sterling_user', JSON.stringify(u));
     loadSaved();
-  }catch(e){
-    document.getElementById('vaResult').innerHTML = 'Failed: '+e.message;
-  }
+    document.getElementById('vaBvn').value='';
+  }catch(e){ document.getElementById('vaResult').innerHTML = 'Failed: '+e.message; }
 }
 loadSaved();
 </script>
 </body>
-  </html>
+</html>
