@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Airtime</title>
+<style>body{font-family:sans-serif;padding:16px;max-width:450px;margin:auto;background:#f8fafc} .card{background:white;padding:16px;border-radius:16px} input,select{width:100%;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #ddd;box-sizing:border-box} button{width:100%;padding:14px;border:none;border-radius:12px;background:#4f46e5;color:white;font-size:16px;margin-top:8px} body.dark{background:#0f172a;color:white} body.dark .card{background:#1e293b} body.dark input,body.dark select{background:#1e293b;color:white;border-color:#334155}</style></head>
+<body>
+<div style="display:flex;justify-content:space-between;"><h2>📱 Airtime - REAL Mele</h2><button onclick="toggleDark()" id="darkBtn" style="width:auto;background:none;font-size:22px;border:none;">🌙</button></div>
+<p>Balance: ₦<b id="bal">0</b></p>
+<div class="card">
+<select id="network"><option value="">Select Network</option><option value="MTN">MTN</option><option value="AIRTEL">Airtel</option><option value="GLO">Glo</option><option value="9MOBILE">9mobile</option></select>
+<input id="phone" placeholder="Phone e.g. 080..." inputmode="numeric" maxlength="11">
+<input id="amt" type="number" placeholder="Amount e.g. 500">
+<button id="btn" onclick="buy()">Buy Airtime</button><p id="msg" style="font-size:13px;text-align:center;"></p>
+</div><br><a href="index.html">← Back</a>
+<script>
+let isDark=localStorage.getItem('sterling_dark')==='1'; if(isDark){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️';}
+function toggleDark(){isDark=!isDark;localStorage.setItem('sterling_dark',isDark?'1':'0');document.body.classList.toggle('dark',isDark);document.getElementById('darkBtn').innerText=isDark?'☀️':'🌙';}
+let u=JSON.parse(localStorage.getItem('sterling_user')||'null'); if(!u) location.href='signup.html';
+document.getElementById('bal').innerText=Number(u.balance||0).toLocaleString();
+async function buy(){
+  let phone=document.getElementById('phone').value.trim(), network=document.getElementById('network').value, a=Number(document.getElementById('amt').value);
+  if(!network||!phone||phone.length<10||!a||a<=0) return alert('Fill network + phone + amount');
+  if(a>Number(u.balance||0)) return alert('Insufficient');
+  let btn=document.getElementById('btn'); btn.disabled=true; btn.innerText='Buying via Mele...';
+  try{
+    let r=await fetch('/api/airtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,network,amount:a})});
+    let d=await r.json();
+    if(!d.success){ btn.disabled=false; btn.innerText='Buy Airtime'; document.getElementById('msg').innerText='Mele rejected ❌ Money NOT removed: '+(d.message||'Failed'); alert('Mele rejected ❌\nMoney still dey.\n'+(d.message||'Failed')); return; }
+    u.balance=Number(u.balance||0)-a; localStorage.setItem('sterling_user',JSON.stringify(u));
+    let tx=JSON.parse(localStorage.getItem('sterling_txns')||'[]'); tx.unshift({type:'Airtime '+network+' to '+phone+' - REAL Mele',amount:-a,date:new Date().toLocaleString()}); localStorage.setItem('sterling_txns',JSON.stringify(tx));
+    alert('Airtime Success ✅\n₦'+a.toLocaleString()+' to '+phone+' ('+network+')'); location.href='index.html';
+  }catch(e){ btn.disabled=false; btn.innerText='Buy Airtime'; alert('Backend error ❌ Money NOT removed. Check /api/airtime + MELE_KEY'); }
+}
+</script></body></html>
