@@ -13,7 +13,13 @@ button{background:#ffd600;font-weight:800}
 <select id="network"><option>MTN</option><option>AIRTEL</option><option>GLO</option><option>9MOBILE</option></select>
 <button onclick="claimFree()">CLAIM FREE 1GB</button>
 <p>After FREE, recharge:</p>
-<select id="plan"><option value="530">MTN 1GB 7 Days - ₦399</option><option value="592">AIRTEL 1GB 30 Days - ₦350</option><option value="597">GLO 1GB 30 Days - ₦399</option><option value="630">9MOBILE 1GB 30 Days - ₦490</option></select>
+<!-- YOUR PRICES / PLANS - UNTOUCHED -->
+<select id="plan">
+<option value="530">MTN 1GB 7 Days - ₦399</option>
+<option value="592">AIRTEL 1GB 30 Days - ₦350</option>
+<option value="597">GLO 1GB 30 Days - ₦399</option>
+<option value="630">9MOBILE 1GB 30 Days - ₦490</option>
+</select>
 <button onclick="recharge()">RECHARGE</button>
 <button onclick="closeRiver()">Close River ❌</button>
 </div>
@@ -25,13 +31,14 @@ function move(){ if(caught) return; x+=vx; y+=vy; if(x>window.innerWidth-70||x<0
 tab.onclick=()=>{ caught=true; document.getElementById('home').style.display='none'; document.getElementById('river').style.display='block'; };
 function closeRiver(){ caught=false; document.getElementById('river').style.display='none'; document.getElementById('home').style.display='block'; move(); }
 async function callApi(isFree){
- const phone=document.getElementById('phone').value.trim(); const network=document.getElementById('network').value; const planId=document.getElementById('plan').value;
+ const phone=document.getElementById('phone').value.trim(); const network=document.getElementById('network').value; const plan_id=document.getElementById('plan').value;
  if(!phone) return alert('Enter phone');
+ // ADDED: Supabase one-time FREE check - no price/plan change
  if(isFree){ try{ let rows = await supa("supplier_claims?phone=eq." + phone + "&select=phone"); if(rows && rows.length>0){ document.getElementById('status').innerText='❌ You don collect your FREE 1GB before. Please recharge.'; return; } }catch(e){} }
  document.getElementById('status').innerText='Calling Mele...';
- const r=await fetch('/api/buy-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,network,planId,isFree})});
+ const r=await fetch('/api/buy-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,network,plan_id: Number(plan_id), planId: Number(plan_id), isFree})});
  const d=await r.json();
- if(d.success){ document.getElementById('status').innerText='✅ SUCCESS! Data sent to '+phone; if(isFree){ try{ await supa("supplier_claims","POST",{phone:phone, plan_id:d.plan, network:network}); }catch(e){} } }
+ if(d.ok || d.success){ document.getElementById('status').innerText='✅ SUCCESS! Data sent to '+phone; if(isFree){ try{ await supa("supplier_claims","POST",{phone:phone, plan_id: Number(d.plan || plan_id), network:network}); }catch(e){} } }
  else { document.getElementById('status').innerText='❌ '+(d.message||d.error||'Failed'); }
 }
 function claimFree(){ callApi(true); }
