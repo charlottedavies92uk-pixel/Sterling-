@@ -11,9 +11,8 @@ button{background:#ffd600;font-weight:800}
 <div id="river"><h1>🌊 RIVER OPEN 🌊</h1><div class="fish">🐟 🐠 🧜‍♀️ 🫧 🐳</div>
 <p id="status">FREE 1GB — One per user, one time only</p>
 <input id="phone" placeholder="Phone e.g 0803..." />
-<select id="network"><option>MTN</option><option>AIRTEL</option><option>GLO</option><option>9MOBILE</option></select>
+<select id="network" onchange="syncPlan()"><option>MTN</option><option>AIRTEL</option><option>GLO</option><option>9MOBILE</option></select>
 <button onclick="claimFree()">CLAIM FREE 1GB</button>
-<!-- TAP ON/OFF - OPTION 3 - STERLING APP ONLY -->
 <div style="background:rgba(0,0,0,0.3);border-radius:20px;padding:15px;margin:10px auto;max-width:340px;">
 <h2 style="margin:5px;">🎁 FREE 1GB TAP</h2>
 <p id="dataLeft">1024 MB remaining</p>
@@ -21,7 +20,6 @@ button{background:#ffd600;font-weight:800}
 <p id="tapStatus">DATA OFF</p>
 </div>
 <p>After FREE, recharge:</p>
-<!-- YOUR PRICES / PLANS - UNTOUCHED -->
 <select id="plan">
 <option value="530">MTN 1GB 7 Days - ₦399</option>
 <option value="592">AIRTEL 1GB 30 Days - ₦350</option>
@@ -38,6 +36,7 @@ const tab=document.getElementById('tab');
 function move(){ if(caught) return; x+=vx; y+=vy; if(x>window.innerWidth-70||x<0) vx*=-1; if(y>window.innerHeight-70||y<0) vy*=-1; tab.style.left=x+'px'; tab.style.top=y+'px'; requestAnimationFrame(move); } move();
 tab.onclick=()=>{ caught=true; document.getElementById('home').style.display='none'; document.getElementById('river').style.display='block'; };
 function closeRiver(){ caught=false; document.getElementById('river').style.display='none'; document.getElementById('home').style.display='block'; move(); }
+function syncPlan(){ const n=document.getElementById('network').value; document.getElementById('plan').value = n=='MTN' ? '530' : n=='AIRTEL' ? '592' : n=='GLO' ? '597' : '630'; }
 async function callApi(isFree){
  const phone=document.getElementById('phone').value.trim(); const network=document.getElementById('network').value; const plan_id=document.getElementById('plan').value;
  if(!phone) return alert('Enter phone');
@@ -50,7 +49,6 @@ async function callApi(isFree){
 }
 function claimFree(){ callApi(true); }
 function recharge(){ callApi(false); }
-// TAP ON/OFF LOGIC
 let isOn=false, mb=1024, timer=null;
 async function toggleSupplier(){
  const phone=document.getElementById('phone').value.trim()||'test';
