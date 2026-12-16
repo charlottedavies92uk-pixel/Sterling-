@@ -5,6 +5,7 @@
 .fish{font-size:42px}
 input,select,button{padding:12px;border-radius:12px;border:none;margin:6px;width:85%;max-width:320px}
 button{background:#ffd600;font-weight:800}
+#tapBtn{padding:18px 30px;font-size:20px;border-radius:50px;background:red;color:#fff}
 </style></head><body>
 <div id="home"><h1>SUPPLIER</h1><p>Catch the tab 👇</p><div id="tab">💧</div><p><a href="index.html" style="color:#FFD700;">← Back to Sterling</a></p></div>
 <div id="river"><h1>🌊 RIVER OPEN 🌊</h1><div class="fish">🐟 🐠 🧜‍♀️ 🫧 🐳</div>
@@ -12,6 +13,13 @@ button{background:#ffd600;font-weight:800}
 <input id="phone" placeholder="Phone e.g 0803..." />
 <select id="network"><option>MTN</option><option>AIRTEL</option><option>GLO</option><option>9MOBILE</option></select>
 <button onclick="claimFree()">CLAIM FREE 1GB</button>
+<!-- TAP ON/OFF - OPTION 3 - STERLING APP ONLY -->
+<div style="background:rgba(0,0,0,0.3);border-radius:20px;padding:15px;margin:10px auto;max-width:340px;">
+<h2 style="margin:5px;">🎁 FREE 1GB TAP</h2>
+<p id="dataLeft">1024 MB remaining</p>
+<button id="tapBtn" onclick="toggleSupplier()">TAP TO START FREE DATA</button>
+<p id="tapStatus">DATA OFF</p>
+</div>
 <p>After FREE, recharge:</p>
 <!-- YOUR PRICES / PLANS - UNTOUCHED -->
 <select id="plan">
@@ -33,7 +41,6 @@ function closeRiver(){ caught=false; document.getElementById('river').style.disp
 async function callApi(isFree){
  const phone=document.getElementById('phone').value.trim(); const network=document.getElementById('network').value; const plan_id=document.getElementById('plan').value;
  if(!phone) return alert('Enter phone');
- // ADDED: Supabase one-time FREE check - no price/plan change
  if(isFree){ try{ let rows = await supa("supplier_claims?phone=eq." + phone + "&select=phone"); if(rows && rows.length>0){ document.getElementById('status').innerText='❌ You don collect your FREE 1GB before. Please recharge.'; return; } }catch(e){} }
  document.getElementById('status').innerText='Calling Mele...';
  const r=await fetch('/api/buy-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,network,plan_id: Number(plan_id), planId: Number(plan_id), isFree})});
@@ -43,4 +50,23 @@ async function callApi(isFree){
 }
 function claimFree(){ callApi(true); }
 function recharge(){ callApi(false); }
+// TAP ON/OFF LOGIC
+let isOn=false, mb=1024, timer=null;
+async function toggleSupplier(){
+ const phone=document.getElementById('phone').value.trim()||'test';
+ isOn=!isOn;
+ const btn=document.getElementById('tapBtn');
+ const st=document.getElementById('tapStatus');
+ if(isOn){
+  btn.style.background='green'; btn.innerText='TAP TO STOP DATA';
+  st.innerText='DATA ON - Connected (Sterling App Only)';
+  try{ await supa("supplier_state","POST",{phone:phone,is_on:true,data_mb:mb}); }catch(e){ try{ await supa("supplier_state?phone=eq."+phone,"PATCH",{is_on:true,data_mb:mb}); }catch(e2){} }
+  timer=setInterval(()=>{ mb=Math.max(0,mb-1); document.getElementById('dataLeft').innerText=mb+' MB remaining'; if(mb<=0){ alert('Your FREE 1GB don finish. Recharge to continue.'); toggleSupplier(); } },5000);
+ } else {
+  btn.style.background='red'; btn.innerText='TAP TO START FREE DATA';
+  st.innerText='DATA OFF';
+  clearInterval(timer);
+  try{ await supa("supplier_state?phone=eq."+phone,"PATCH",{is_on:false,data_mb:mb}); }catch(e){}
+ }
+}
 </script></body></html>
